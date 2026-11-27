@@ -491,14 +491,20 @@ bool App::EntityState::SelectDynamicAppearance(App::DynamicAppearanceName& aSele
                                                Red::TemplateAppearance*& aAppearance)
 {
     if (!aSelector.isDynamic)
+    {
         return false;
+    }
 
     if (!aAppearance)
     {
+        std::unique_lock _(Raw::EntityTemplate::Mutex::Ref(aResource));
+
         auto baseAppearance = Raw::EntityTemplate::FindAppearance(aResource, aSelector.name);
 
         if (!baseAppearance)
+        {
             return false;
+        }
 
         const auto baseAppearanceIndex = baseAppearance - &aResource->appearances.Front();
 
@@ -527,7 +533,7 @@ bool App::EntityState::SelectDynamicAppearance(DynamicAppearanceName& aSelector,
     Red::Handle<Red::AppearanceDefinition> match;
 
     {
-        std::shared_lock _(*Raw::AppearanceResource::Mutex(aResource));
+        std::shared_lock _(Raw::AppearanceResource::Mutex::Ref(aResource));
         for (auto& definition : aResource->appearances)
         {
             auto appearanceRef = m_dynamicAppearance->ParseReference(definition->name);
@@ -567,7 +573,7 @@ bool App::EntityState::SelectDynamicAppearance(DynamicAppearanceName& aSelector,
             definition->name = aSelector.value;
 
             {
-                std::unique_lock _(*Raw::AppearanceResource::Mutex(aResource));
+                std::unique_lock _(Raw::AppearanceResource::Mutex::Ref(aResource));
                 aResource->appearances.PushBack(definition);
             }
 
@@ -927,7 +933,7 @@ Red::ResourcePath App::EntityState::GetOriginalResource(const ComponentWrapper& 
     const auto value = aComponent.GetResourcePath();
 
     {
-        std::shared_lock _(m_originalLock);
+        std::unique_lock _(m_originalLock);
 
         m_originalResources.emplace(componentId, value);
     }
@@ -952,7 +958,7 @@ Red::CName App::EntityState::GetOriginalAppearance(const ComponentWrapper& aComp
     const auto value = aComponent.GetAppearanceName();
 
     {
-        std::shared_lock _(m_originalLock);
+        std::unique_lock _(m_originalLock);
 
         m_originalAppearances.emplace(componentId, value);
     }
@@ -977,7 +983,7 @@ uint64_t App::EntityState::GetOriginalChunkMask(const ComponentWrapper& aCompone
     const auto value = aComponent.GetChunkMask();
 
     {
-        std::shared_lock _(m_originalLock);
+        std::unique_lock _(m_originalLock);
 
         m_originalChunkMasks.emplace(componentId, value);
     }

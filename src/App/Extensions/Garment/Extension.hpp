@@ -88,14 +88,6 @@ private:
     static bool PrepareDynamicAppearanceName(const Red::Handle<Red::Entity>& aEntityWeak,
                                              Red::ResourceTokenPtr<Red::EntityTemplate>& aTemplateToken,
                                              Red::CName& aAppearanceName);
-    static void SelectDynamicAppearance(const Core::SharedPtr<EntityState>& aEntityState,
-                                        DynamicAppearanceName& aSelector,
-                                        Red::EntityTemplate* aResource,
-                                        Red::TemplateAppearance*& aAppearance);
-    static void SelectDynamicAppearance(const Core::SharedPtr<EntityState>& aEntityState,
-                                        DynamicAppearanceName& aSelector,
-                                        Red::AppearanceResource* aResource,
-                                        Red::Handle<Red::AppearanceDefinition>& aDefinition);
 
     static void ApplyDynamicAppearance(const Core::SharedPtr<EntityState>& aEntityState,
                                         Red::DynArray<Red::Handle<Red::IComponent>>& aComponents);
@@ -119,7 +111,6 @@ private:
     static inline Core::UniquePtr<OverrideStateManager> s_stateManager;
     static inline Core::SharedPtr<OverrideTagManager> s_tagManager;
     static inline Red::SharedSpinLock s_garmentProcessingLock;
-    static inline Red::SharedSpinLock s_templateAppearancesLock;
     static inline bool s_garmentOffsetsEnabled;
 };
 }

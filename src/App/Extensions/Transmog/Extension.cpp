@@ -87,7 +87,7 @@ void* App::TransmogExtension::OnSelectAppearance(Red::CName* aOut,
             auto appearanceName = Red::GetFlatValue<Red::CName>({aItemRecord->recordID, ".appearanceName"});
             if (appearanceName)
             {
-                std::shared_lock _(*Raw::AppearanceResource::Mutex(aAppearanceResource));
+                std::shared_lock _(Raw::AppearanceResource::Mutex::Ref(aAppearanceResource));
                 for (const auto& appearanceDefinition : aAppearanceResource->appearances)
                 {
                     if (appearanceDefinition->name == appearanceName)
@@ -103,7 +103,7 @@ void* App::TransmogExtension::OnSelectAppearance(Red::CName* aOut,
             if (visualTags && visualTags->Size() == 1)
             {
                 auto& appearanceName = visualTags->Data()[0];
-                std::shared_lock _(*Raw::AppearanceResource::Mutex(aAppearanceResource));
+                std::shared_lock _(Raw::AppearanceResource::Mutex::Ref(aAppearanceResource));
                 for (const auto& appearanceDefinition : aAppearanceResource->appearances)
                 {
                     if (appearanceDefinition->name == appearanceName)

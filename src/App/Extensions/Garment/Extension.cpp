@@ -183,12 +183,22 @@ Red::TemplateAppearance* App::GarmentExtension::OnResolveAppearance(Red::EntityT
                                                                     Red::CName aSelector)
 {
     if (aSelector == EmptyAppearanceName)
+    {
         return s_emptyAppearance.get();
+    }
 
-    auto* appearance = Raw::EntityTemplate::FindAppearance(aTemplate, aSelector);
+    Red::TemplateAppearance* appearance;
+
+    {
+        std::shared_lock _(Raw::EntityTemplate::Mutex::Ref(aTemplate));
+
+        appearance = Raw::EntityTemplate::FindAppearance(aTemplate, aSelector);
+    }
 
     if (!IsUniqueAppearanceName(aSelector))
+    {
         return appearance;
+    }
 
     if (s_dynamicAppearance->SupportsDynamicAppearance(aTemplate))
     {
@@ -199,7 +209,7 @@ Red::TemplateAppearance* App::GarmentExtension::OnResolveAppearance(Red::EntityT
             {
                 if (const auto entityState = s_stateManager->GetEntityState(selector.context))
                 {
-                    SelectDynamicAppearance(entityState, selector, aTemplate, appearance);
+                    entityState->SelectDynamicAppearance(selector, aTemplate, appearance);
                     return appearance;
                 }
             }
@@ -207,7 +217,7 @@ Red::TemplateAppearance* App::GarmentExtension::OnResolveAppearance(Red::EntityT
             {
                 if (const auto entityState = s_stateManager->GetFirstEntityState())
                 {
-                    SelectDynamicAppearance(entityState, selector, aTemplate, appearance);
+                    entityState->SelectDynamicAppearance(selector, aTemplate, appearance);
                     return appearance;
                 }
             }
@@ -223,7 +233,7 @@ Red::TemplateAppearance* App::GarmentExtension::OnResolveAppearance(Red::EntityT
         {
             if (visualTags.Contains(tag.first) && selectorStr.find(tag.second) != std::string_view::npos)
             {
-                std::unique_lock _(s_templateAppearancesLock);
+                std::unique_lock _(Raw::EntityTemplate::Mutex::Ref(aTemplate));
                 aTemplate->appearances.EmplaceBack(*s_emptyAppearance);
                 appearance = &aTemplate->appearances.Back();
                 appearance->name = aSelector;
@@ -249,14 +259,14 @@ void App::GarmentExtension::OnResolveDefinition(Red::AppearanceResource* aResour
             {
                 if (const auto entityState = s_stateManager->GetEntityState(selector.context))
                 {
-                    SelectDynamicAppearance(entityState, selector, aResource, *aDefinition);
+                    entityState->SelectDynamicAppearance(selector, aResource, *aDefinition);
                 }
             }
             else
             {
                 if (const auto entityState = s_stateManager->GetFirstEntityState())
                 {
-                    SelectDynamicAppearance(entityState, selector, aResource, *aDefinition);
+                    entityState->SelectDynamicAppearance(selector, aResource, *aDefinition);
                 }
             }
         }
@@ -808,22 +818,6 @@ bool App::GarmentExtension::PrepareDynamicAppearanceName(const Red::Handle<Red::
     }
 
     return false;
-}
-
-void App::GarmentExtension::SelectDynamicAppearance(const Core::SharedPtr<App::EntityState>& aEntityState,
-                                                    App::DynamicAppearanceName& aSelector,
-                                                    Red::EntityTemplate* aResource,
-                                                    Red::TemplateAppearance*& aAppearance)
-{
-    aEntityState->SelectDynamicAppearance(aSelector, aResource, aAppearance);
-}
-
-void App::GarmentExtension::SelectDynamicAppearance(const Core::SharedPtr<EntityState>& aEntityState,
-                                                    DynamicAppearanceName& aSelector,
-                                                    Red::AppearanceResource* aResource,
-                                                    Red::Handle<Red::AppearanceDefinition>& aDefinition)
-{
-    aEntityState->SelectDynamicAppearance(aSelector, aResource, aDefinition);
 }
 
 void App::GarmentExtension::ApplyDynamicAppearance(const Core::SharedPtr<EntityState>& aEntityState,

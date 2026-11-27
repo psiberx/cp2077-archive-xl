@@ -784,7 +784,7 @@ void App::CustomizationExtension::FixCustomizationAppearance(Red::AppearanceReso
                                                              Red::CName aAppearanceName)
 {
     {
-        std::shared_lock _(*Raw::AppearanceResource::Mutex(aResource));
+        std::shared_lock _(Raw::AppearanceResource::Mutex::Ref(aResource));
 
         if (aResource->appearances.IsEmpty())
             return;
@@ -798,7 +798,7 @@ void App::CustomizationExtension::FixCustomizationAppearance(Red::AppearanceReso
     if (meshAppearanceStr.size() < 3)
         return;
 
-    std::unique_lock _(*Raw::AppearanceResource::Mutex(aResource));
+    std::unique_lock _(Raw::AppearanceResource::Mutex::Ref(aResource));
     Red::Handle<Red::AppearanceDefinition> sourceDefinition;
 
     if (meshAppearanceStr[2] == '_' && std::isdigit(meshAppearanceStr[0]))
