@@ -93,7 +93,7 @@ public: \
     struct Red::TypeInfoBuilder<Red::ClassExpansion<_class, X_RTTI_LOCATION>{}> \
     { \
         using Type = _class; \
-        using Descriptor = Red::ClassDescriptor<_class>; \
+        using Descriptor = Red::ClassExtender<_class>; \
         static void Describe(Descriptor* type) \
         { \
             using T = Type; \
@@ -106,7 +106,7 @@ public: \
     struct Red::TypeInfoBuilder<Red::ClassExpansion<_class, Red::Scope::For<_expansion>()>{}> \
     { \
         using Type = _expansion; \
-        using Descriptor = Red::ClassDescriptor<_class>; \
+        using Descriptor = Red::ClassExtender<_class>; \
         static void Describe(Descriptor* type) \
         { \
             using T = Type; \

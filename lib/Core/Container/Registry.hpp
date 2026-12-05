@@ -78,7 +78,19 @@ protected:
     T& Register(Core::SharedPtr<R> aFeature)
     {
         assert(m_parent);
-        return m_parent->Register(std::forward(aFeature));
+        return m_parent->Register(std::forward<decltype(aFeature)>(aFeature));
+    }
+
+    template<typename T>
+    inline static Core::SharedPtr<T> Resolve()
+    {
+        return Container::Get<T>();
+    }
+
+    template<typename T>
+    inline static bool Resolvable()
+    {
+        return Container::Get<T>();
     }
 
 private:

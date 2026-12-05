@@ -1,5 +1,6 @@
 #include "ArchiveService.hpp"
 #include "Core/Facades/Runtime.hpp"
+#include "Red/Shared/ResourceDepot.hpp"
 
 App::ArchiveService::ArchiveService(std::filesystem::path aGameDir, std::filesystem::path aBundleDir)
     : m_gameDir(std::move(aGameDir))

@@ -834,6 +834,28 @@ class ClassDescriptorDefaultImpl : public ClassDescriptor<TClass>
     }
 };
 
+template<typename TClass>
+class ClassExtender : public ClassDescriptor<TClass>
+{
+public:
+    template<auto AProperty>
+    requires Detail::IsPropertyPtr<decltype(AProperty)>
+    CProperty* AddProperty(const char* aName, CProperty::Flags aFlags = {})
+    {
+        aFlags.notSerializable = 1;
+
+        return ClassDescriptor<TClass>::template AddProperty<AProperty>(aName, aFlags);
+    }
+
+    template<typename TProperty>
+    CProperty* AddProperty(uint32_t aOffset, const char* aName, CProperty::Flags aFlags = {})
+    {
+        aFlags.notSerializable = 1;
+
+        return ClassDescriptor<TClass>::template AddProperty<TProperty>(aOffset, aName, aFlags);
+    }
+};
+
 template<typename TEnum>
 class EnumDescriptor : public CEnum
 {
@@ -1203,7 +1225,7 @@ struct ClassDefinition
 template<typename TClass, Scope AScope>
 struct ClassExpansion
 {
-    using Descriptor = ClassDescriptor<TClass>;
+    using Descriptor = ClassExtender<TClass>;
     using Specialization = TypeInfoBuilder<AScope>;
 
     static inline void DescribeType()

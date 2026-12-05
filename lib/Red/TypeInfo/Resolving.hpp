@@ -531,30 +531,58 @@ inline void RegisterPendingTypes()
     CRTTISystem::Get()->GetType("Int32");
 }
 
-template<typename T, typename U = ISerializable>
-inline T* Cast(U* aObject)
+namespace Detail
 {
-    return (aObject && aObject->GetType()->IsA(Red::GetClass<T>()))
-               ? reinterpret_cast<T*>(aObject)
+const Handle<ISerializable> s_nullHandle;
+}
+
+template<typename R, typename T>
+requires std::is_base_of_v<ISerializable, T> && std::is_base_of_v<R, T>
+inline R* Cast(T* aObject)
+{
+    return aObject;
+}
+
+template<typename R, typename T>
+requires std::is_base_of_v<ISerializable, T> && std::is_base_of_v<R, T>
+inline const Handle<R>& Cast(const Handle<T>& aObject)
+{
+    return *reinterpret_cast<const Handle<R>*>(&aObject);
+}
+
+template<typename R, typename T>
+requires std::is_base_of_v<ISerializable, T> && std::is_base_of_v<R, T>
+inline const WeakHandle<R>& CastWeak(const WeakHandle<T>& aObject)
+{
+    return *reinterpret_cast<const WeakHandle<R>*>(&aObject);
+}
+
+template<typename R, typename T>
+requires std::is_base_of_v<ISerializable, T> && std::is_base_of_v<T, R>
+inline R* Cast(T* aObject)
+{
+    return (aObject && aObject->GetType()->IsA(Red::GetClass<R>()))
+               ? reinterpret_cast<R*>(aObject)
                : nullptr;
 }
 
-template<typename T, typename U = ISerializable>
-inline const Handle<T>& Cast(const Handle<U>& aObject)
+template<typename R, typename T>
+requires std::is_base_of_v<ISerializable, T> && std::is_base_of_v<T, R>
+inline const Handle<R>& Cast(const Handle<T>& aObject)
 {
-    static const Handle<T> s_null;
-    return (aObject && aObject->GetType()->IsA(Red::GetClass<T>()))
-               ? *reinterpret_cast<const Handle<T>*>(&aObject)
-               : s_null;
+    return (aObject && aObject->GetType()->IsA(Red::GetClass<R>()))
+               ? *reinterpret_cast<const Handle<R>*>(&aObject)
+               : *reinterpret_cast<const Handle<R>*>(&Detail::s_nullHandle);
 }
 
-template<typename T, typename U = ISerializable>
-inline const WeakHandle<T>& CastWeak(const WeakHandle<U>& aObject)
+template<typename R, typename T>
+requires std::is_base_of_v<ISerializable, T> && std::is_base_of_v<T, R>
+inline const WeakHandle<R>& CastWeak(const WeakHandle<T>& aObject)
 {
-    static const WeakHandle<T> s_null;
-    return (aObject && aObject.instance->GetType()->IsA(Red::GetClass<T>()))
-               ? *reinterpret_cast<const WeakHandle<T>*>(&aObject)
-               : s_null;
+    static const WeakHandle<R> s_null;
+    return (aObject && aObject.instance->GetType()->IsA(Red::GetClass<R>()))
+               ? *reinterpret_cast<const WeakHandle<R>*>(&aObject)
+               : *reinterpret_cast<const Handle<R>*>(&Detail::s_nullHandle);
 }
 
 template<typename T>

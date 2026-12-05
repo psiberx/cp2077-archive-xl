@@ -2,8 +2,7 @@
 
 #include "App/Extensions/ExtensionBase.hpp"
 #include "App/Extensions/ResourceLink/Config.hpp"
-#include "Red/ResourceDepot.hpp"
-#include "Red/ResourceLoader.hpp"
+#include "Red/Shared/ResourceDepot.hpp"
 
 namespace App
 {
@@ -21,8 +20,8 @@ public:
 private:
     static void OnLoaderResourceRequest(Red::ResourceLoader* aLoader, Red::SharedPtr<Red::ResourceToken<>>& aToken,
                                         Red::ResourceRequest& aRequest);
-    static uintptr_t* OnDepotResourceRequest(Red::ResourceDepot* aDepot, const uintptr_t* aResourceHandle,
-                                             Red::ResourcePath aPath, const int32_t* aArchiveHandle);
+    static void* OnDepotResourceRequest(Red::ResourceDepot* aDepot, Red::IAsyncSourcePtr& aOut, Red::ResourcePath aPath,
+                                        Red::RawDiskPosition& aArchive);
     static bool OnDepotResourceCheck(Red::ResourceDepot* aDepot, Red::ResourcePath aPath);
 
     inline static Core::Map<Red::ResourcePath, Red::ResourcePath> s_mappings;

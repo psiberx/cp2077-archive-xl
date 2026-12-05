@@ -217,6 +217,11 @@ inline CBaseFunction* GetFunction(CName aName)
     {
         resolvedFunc = CRTTISystem::Get()->GetFunction(aName);
 
+        if (!resolvedFunc)
+        {
+            resolvedFunc = CRTTISystem::Get()->GetFunctionByHash(aName);
+        }
+
         Detail::PutResolvedFunction(0, aName, resolvedFunc);
     }
 

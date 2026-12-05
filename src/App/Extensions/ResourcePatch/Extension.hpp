@@ -7,7 +7,7 @@
 #include "Red/EntityBuilder.hpp"
 #include "Red/EntityTemplate.hpp"
 #include "Red/GarmentAssembler.hpp"
-#include "Red/Serialization.hpp"
+#include "Red/Shared/Serialization.hpp"
 
 namespace App
 {
@@ -59,12 +59,12 @@ private:
 
     using PatchInstancePtr = Core::SharedPtr<PatchInstance>;
 
-    static void OnResourceRequest(void* aSerializer, uint64_t a2, Red::ResourceSerializerRequest& aRequest,
-                                  uint64_t a4, uint64_t a5);
-    static void OnResourceDeserialize(void* aSerializer, uint64_t, uint64_t, Red::JobHandle& aJob,
-                                      Red::ResourceSerializerRequest& aRequest, uint64_t,
-                                      Red::DynArray<Red::Handle<Red::ISerializable>>&, uint64_t);
-    static void OnResourceReady(Red::ResourceSerializerContext* aContext);
+    static void OnResourceRequest(void* aLoader, Red::IAsyncSourcePtr& aSource, Red::LoadingContext& aContext,
+                                  Red::LoaderCallbackContext& aCallback, Red::JobCompletionDeferral&& aDeferral);
+    static void OnResourceDeserialize(Red::RuntimeTables* aRuntimeTables, uint64_t a2, Red::IFile& aFile,
+                                      Red::JobHandle& aJob, Red::LoadingContext& aContext, Red::FileTables& aFileTables,
+                                      Red::LoadingResult& aResult, Red::AsyncSourceReadBuffer& aReadBuffer);
+    static void OnResourceReady(Red::BinaryLoaderAsyncContext* aContext);
     static void OnEntityTemplateLoad(Red::EntityTemplate* aTemplate, void*);
     static void OnAppearanceResourceLoad(Red::AppearanceResource* aResource, Red::PostLoadParams*);
     static void OnMeshResourceLoad(Red::CMesh* aMesh, Red::PostLoadParams* aParams);

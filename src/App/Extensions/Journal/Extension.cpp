@@ -1,7 +1,8 @@
 #include "Extension.hpp"
 #include "App/Utils/Registers.hpp"
-#include "Red/JobHandle.hpp"
 #include "Red/Localization.hpp"
+#include "Red/Shared/JobQueue.hpp"
+#include "Red/Shared/NodeRef.hpp"
 #include "Red/WorldNode.hpp"
 
 namespace
@@ -243,8 +244,7 @@ void App::JournalExtension::ResolveMappinReference(JournalMappin& aMappin)
 {
     if (aMappin.reference.hash && !aMappin.resolved.hash)
     {
-        Red::worldGlobalNodeRef context{Red::NodeRef::GlobalRoot};
-        Red::CallGlobal("ResolveNodeRef", aMappin.resolved, aMappin.reference, context);
+        Red::ResolveNodeRef(aMappin.reference, aMappin.resolved);
     }
 }
 

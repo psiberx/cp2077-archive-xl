@@ -2,6 +2,7 @@
 #include "App/Extensions/ResourceMeta/Extension.hpp"
 #include "App/Shared/ResourcePathRegistry.hpp"
 #include "Core/Facades/Container.hpp"
+#include "Red/ResourceLoader.hpp"
 
 namespace
 {
@@ -217,10 +218,8 @@ void App::ResourceLinkExtension::OnLoaderResourceRequest(Red::ResourceLoader* aL
     }
 }
 
-uintptr_t* App::ResourceLinkExtension::OnDepotResourceRequest(Red::ResourceDepot* aDepot,
-                                                              const uintptr_t* aResourceHandle,
-                                                              Red::ResourcePath aPath,
-                                                              const int32_t* aArchiveHandle)
+void* App::ResourceLinkExtension::OnDepotResourceRequest(Red::ResourceDepot* aDepot, Red::IAsyncSourcePtr& aOut,
+                                                         Red::ResourcePath aPath, Red::RawDiskPosition& aArchive)
 {
     {
         std::shared_lock _(s_copiesLock);
@@ -231,7 +230,7 @@ uintptr_t* App::ResourceLinkExtension::OnDepotResourceRequest(Red::ResourceDepot
         }
     }
 
-    return Raw::ResourceDepot::RequestResource(aDepot, aResourceHandle, aPath, aArchiveHandle);
+    return Raw::ResourceDepot::RequestResource(aDepot, aOut, aPath, aArchive);
 }
 
 bool App::ResourceLinkExtension::OnDepotResourceCheck(Red::ResourceDepot* aDepot, Red::ResourcePath aPath)
