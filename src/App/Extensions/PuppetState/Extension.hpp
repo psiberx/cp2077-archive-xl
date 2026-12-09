@@ -1,10 +1,8 @@
 #pragma once
 
 #include "App/Extensions/ExtensionBase.hpp"
-#include "App/Extensions/PuppetState/Handler.hpp"
-#include "App/Extensions/PuppetState/System.hpp"
 #include "App/Extensions/PuppetState/Config.hpp"
-#include "Red/CharacterCustomization.hpp"
+#include "App/Extensions/PuppetState/Handler.hpp"
 
 namespace App
 {

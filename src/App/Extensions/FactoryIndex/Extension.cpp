@@ -1,6 +1,6 @@
 #include "Extension.hpp"
 #include "Core/Facades/Container.hpp"
-#include "Red/FactoryIndex.hpp"
+#include "Red/Shared/FactoryIndex.hpp"
 
 namespace
 {
@@ -65,7 +65,7 @@ void App::FactoryIndexExtension::Configure()
     m_configs.clear();
 }
 
-void App::FactoryIndexExtension::OnLoadFactoryAsync(uintptr_t aIndex, Red::ResourcePath aPath, uintptr_t aContext)
+void App::FactoryIndexExtension::OnLoadFactoryAsync(void* aIndex, Red::ResourcePath aPath, void* aContext)
 {
     if (aPath != LastFactory)
         return;

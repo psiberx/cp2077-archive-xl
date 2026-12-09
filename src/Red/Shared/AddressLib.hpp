@@ -41,7 +41,6 @@ constexpr uint32_t AsyncFileAPI_OpenSystemHandle = 582815077; // io::win32::Syst
 constexpr uint32_t AttachmentSlots_InitializeSlots = 3224838039; // game::AttachmentSlots::InitializeSlots
 constexpr uint32_t AttachmentSlots_IsSlotEmpty = 4231927464; // game::AttachmentSlots::SI_IsSlotEmpty
 constexpr uint32_t AttachmentSlots_IsSlotSpawning = 1283201918; // game::AttachmentSlots::SI_IsSlotEmptySpawningItem
-constexpr uint32_t AttachmentSlots_UpdateWithExclusiveLock = 2050568765; // game::AttachmentSlots::SI_AddItemToSlot
 
 constexpr uint32_t BufferReader_MakeType0 = 1299073554; // serialization::IBufferAsyncProxy::CreateFromAsyncSource
 constexpr uint32_t BufferReader_MakeType1 = 3578095989; // red::CreateUniquePtr<serialization::helper::MemoryFileBufferAsyncProxy, serialization::MemoryFileBufferAsyncProxySetup>
@@ -61,7 +60,7 @@ constexpr uint32_t CBaseStack_ResolveContext = 1745688837; // rtti::FunctionCont
 
 constexpr uint32_t CGameFramework_InitializeGameInstance = 4007601841;
 
-constexpr uint32_t CharacterCustomizationFeetController_CheckState = 3015323410; // game::ui::CharacterCustomizationFeetController::IsFeetCovered
+constexpr uint32_t CharacterCustomizationFeetController_OnSlotUpdated = 2438273506; // game::ui::CharacterCustomizationFeetController::OnSlotUpdated
 
 constexpr uint32_t CharacterCustomizationGenitalsController_CheckState = 2347184335; // game::ui::CharacterCustomizationGenitalsController::IsBodyCovered
 constexpr uint32_t CharacterCustomizationGenitalsController_OnAttach = 1782982010; // game::ui::CharacterCustomizationGenitalsController::OnAttach
@@ -110,8 +109,8 @@ constexpr uint32_t Entity_RequestComponents = 2296260874; // ent::Entity::Reques
 constexpr uint32_t Entity_ResolveRecordID = 525805301; // game::PuppetBase::FindCharacterRecordID
 constexpr uint32_t Entity_Uninitialize = 3596356635; // ent::Entity::Uninitialize
 
-constexpr uint32_t EntityBuilder_ExtractComponentsJob = 489494088;
-constexpr uint32_t EntityBuilder_ScheduleExtractComponentsJob = 437791594;
+constexpr uint32_t EntityBuilder_ComponentsExtractionJob = 489494088;
+constexpr uint32_t EntityBuilder_ScheduleComponentsExtraction = 286399256; // ent::EntityBuilder::ScheduleComponentsExtraction
 
 constexpr uint32_t EntityID_ToStringDEBUG = 3457552837; // ent::EntityID::ToDebugString
 
@@ -123,32 +122,33 @@ constexpr uint32_t EntitySpawnerToken_dtor = 552341017; // ent::EntitySpawnServi
 constexpr uint32_t EntityTemplate_FindAppearance = 36838056; // ent::EntityTemplate::GetAppearance
 constexpr uint32_t EntityTemplate_OnLoad = 2741376473; // ent::EntityTemplate::OnPostLoad
 
-constexpr uint32_t ExtensionLoader_AddConfig = 1350506587; // App::ExtensionLoader::AddConfig
-constexpr uint32_t ExtensionLoader_Configure = 660606521; // App::ExtensionLoader::Configure
+constexpr uint32_t ExtensionLoader_AddConfig = 3288537620; // gamemod::ExtensionLoader::AddConfig
+constexpr uint32_t ExtensionLoader_Configure = 1778061298; // gamemod::ExtensionLoader::Configure
 
-constexpr uint32_t ExtensionService_Bootstrap = 1523060616; // App::ExtensionService::OnBootstrap
-constexpr uint32_t ExtensionService_Shutdown = 1255673638; // App::ExtensionService::OnShutdown
+constexpr uint32_t ExtensionService_Bootstrap = 2729382209; // gamemod::ExtensionService::OnBootstrap
+constexpr uint32_t ExtensionService_Shutdown = 2436305119; // gamemod::ExtensionService::OnShutdown
 
 constexpr uint32_t FactoryIndex_LoadFactoryAsync = 1931943018; // ent::GenericListFactory::ParseFile
-constexpr uint32_t FactoryIndex_ResolveResource = 3040549301; // ent::GenericListFactory::LookupName
+constexpr uint32_t FactoryIndex_ResolveFactory = 3139705165; // ent::GenericListFactory::LookupNameInternal
 
 constexpr uint32_t FileSystem_Close = 633872857; // red::UniquePtr<ink::ICameraDescriptor, red::memory::DefaultUniquePtrDestructor>::~UniquePtr<ink::ICameraDescriptor, red::memory::DefaultUniquePtrDestructor>
 constexpr uint32_t FileSystem_Instance = 3788966949; // GFileManager
 
 constexpr uint32_t GameApplication_InitResourceDepot = 2923109755; // app::AppInstance::Initialize_ResourceDepot
 
-constexpr uint32_t GarmentAssembler_ExtractComponentsJob = 809178766;
+constexpr uint32_t GarmentAssembler_ExtractComponentsJob = 3273676055;
 constexpr uint32_t GarmentAssembler_FindState = 2594581880; // game::GarmentItemAggregator::GetOwnerAppearanceDataForEditing
 constexpr uint32_t GarmentAssembler_OnGameDetach = 709304039; // game::ItemFactorySystemLowLevel::WorldPendingDetach
-constexpr uint32_t GarmentAssembler_ProcessGarment = 29053464; // garment::LoadGarment
+constexpr uint32_t GarmentAssembler_ProcessGarment = 3456328523; // garment::GarmentLoadingToken::Internal_LoadGarment
 constexpr uint32_t GarmentAssembler_ProcessMorphedMesh = 1567972572; // garment::GarmentLoadingToken::Internal_SetLoadedMesh
 constexpr uint32_t GarmentAssembler_ProcessSkinnedMesh = 1663588463; // garment::GarmentLoadingToken::Internal_SetLoadedMesh
 constexpr uint32_t GarmentAssembler_RemoveItem = 1863723270; // game::GarmentItemAggregator::RemoveItemFromOwner
 
-constexpr uint32_t GarmentAssemblerState_AddCustomItem = 3128897273; // game::GarmentItemAggregator::OwnerAppearanceData::AddItemWithCustomOverrides
-constexpr uint32_t GarmentAssemblerState_AddItem = 2294423397; // game::GarmentItemAggregator::OwnerAppearanceData::AddItem
-constexpr uint32_t GarmentAssemblerState_ChangeCustomItem = 956641309; // game::GarmentItemAggregator::OwnerAppearanceData::SwapItemWithCustomOverrides
-constexpr uint32_t GarmentAssemblerState_ChangeItem = 3740082313; // game::GarmentItemAggregator::OwnerAppearanceData::SwapItem
+constexpr uint32_t GarmentAssemblerState_AddParts = 1925458827; // game::GarmentItemAggregator::OwnerAppearanceData::AddParts
+constexpr uint32_t GarmentAssemblerState_AddPartsOverride = 3588501123; // game::GarmentItemAggregator::OwnerAppearanceData::AddPartsOverride
+constexpr uint32_t GarmentAssemblerState_AddPartsCustomOverride = 3171300420; // game::GarmentItemAggregator::OwnerAppearanceData::AddPartsCustomOverride
+constexpr uint32_t GarmentAssemblerState_RemoveParts = 3996719784; // game::GarmentItemAggregator::OwnerAppearanceData::RemoveParts
+constexpr uint32_t GarmentAssemblerState_RemovePartsOverride = 3850509800; // game::GarmentItemAggregator::OwnerAppearanceData::RemovePartsOverride
 
 constexpr uint32_t IComponent_Toggle = 3370191745; // ent::IComponent::Enable
 
@@ -377,8 +377,11 @@ constexpr uint32_t StreamingWorld_Serialize = 410718963; // world::StreamingWorl
 constexpr uint32_t TagSystem_AssignTag = 1239092911; // red::TagSystem::Register
 constexpr uint32_t TagSystem_UnassignTag = 1875775378; // red::TagSystem::Unregister
 
-constexpr uint32_t TPPRepresentationComponent_IsAffectedSlot = 678894266;
+constexpr uint32_t TransactionSystem_IsSlotSpawningAnyItem = 3317243811; // game::TransactionSystem::IsSlotSpawningAnyItem
+
 constexpr uint32_t TPPRepresentationComponent_OnAttach = 4129169021; // game::TPPRepresentationComponent::OnAttach
+constexpr uint32_t TPPRepresentationComponent_OnItemEquipped = 4010810747; // game::TPPRepresentationComponent::OnItemEquippedVisual
+constexpr uint32_t TPPRepresentationComponent_OnItemUnequipped = 1933319146; // game::TPPRepresentationComponent::OnItemUnequipped
 constexpr uint32_t TPPRepresentationComponent_RegisterAffectedItem = 3037343626; // game::TPPRepresentationComponent::RegisterAdditionalObjectToDissolve
 
 constexpr uint32_t TweakDB_CreateRecord = 838931066; // game::data::AddRecord
@@ -465,9 +468,8 @@ constexpr uint32_t PackageBuilder_AppendPackage = 1080759159; // red::PackageBui
 constexpr uint32_t PackageBuilder_BuildPackage = 1573789409; // red::PackageBuilder::BuildPackage
 constexpr uint32_t PackageBuilder_Initialize = 1944983789; // red::PackageBuilder::Initialize
 constexpr uint32_t PackageBuilder_OverrideObject = 1120868308; // red::PackageBuilder::OverrideObject
-constexpr uint32_t PackageBuilder_ReadObject = 1848318028; // red::PackageBuilder::ReadObject
+constexpr uint32_t PackageBuilder_ReadObject = 2048660705; // red::PackageBuilder::ReadObject
 constexpr uint32_t PackageBuilder_ReadRootObject = 3819313648; // red::PackageBuilder::ReadRootObject
-constexpr uint32_t PackageBuilder_WriteObject = 2241205528; // red::PackageBuilder::WriteObject
 constexpr uint32_t PackageBuilder_WriteObjectWithDefault = 3705083463; // red::PackageBuilder::WriteObject
 constexpr uint32_t PackageBuilder_ctor = 2676296231; // red::PackageBuilder::PackageBuilder
 constexpr uint32_t PackageBuilder_dtor = 2678131240; // red::PackageBuilder::~PackageBuilder

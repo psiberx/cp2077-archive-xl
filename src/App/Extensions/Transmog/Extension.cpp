@@ -1,7 +1,7 @@
 #include "Extension.hpp"
 #include "App/Extensions/Garment/Dynamic.hpp"
 #include "Red/AppearanceResource.hpp"
-#include "Red/FactoryIndex.hpp"
+#include "Red/Shared/FactoryIndex.hpp"
 #include "Red/TweakDB.hpp"
 
 namespace
@@ -42,7 +42,7 @@ bool App::TransmogExtension::OnLoadTemplate(Red::ItemFactoryAppearanceChangeRequ
 
     auto targetEntity = *reinterpret_cast<uintptr_t*>(reinterpret_cast<uintptr_t>(aRequest) + ItemEntityOffset);
     auto visualRecord = *reinterpret_cast<Red::gamedataTweakDBRecord**>(aRequest + RecordOffset);
-    auto entityFactory = *reinterpret_cast<uintptr_t*>(aRequest + FactoryOffset);
+    auto entityFactory = *reinterpret_cast<void**>(aRequest + FactoryOffset);
 
     if (entityFactory && targetEntity && visualRecord)
     {
@@ -54,13 +54,12 @@ bool App::TransmogExtension::OnLoadTemplate(Red::ItemFactoryAppearanceChangeRequ
             auto factoryName = entityFlat->ToString();
 #endif
 
-            Red::ResourcePath overridePath;
-            Raw::FactoryIndex::ResolveResource(entityFactory, overridePath, *entityFlat);
+            auto entityFactoryEntry = Raw::FactoryIndex::ResolveFactory(entityFactory, *entityFlat);
 
-            if (overridePath)
+            if (entityFactoryEntry && entityFactoryEntry->handler->path)
             {
                 originalPath = *reinterpret_cast<Red::ResourcePath*>(targetEntity + EntityPathOffset);
-                *reinterpret_cast<Red::ResourcePath*>(targetEntity + EntityPathOffset) = overridePath;
+                *reinterpret_cast<Red::ResourcePath*>(targetEntity + EntityPathOffset) = entityFactoryEntry->handler->path;
             }
         }
     }

@@ -45,16 +45,18 @@ private:
                                 Red::CName aAppearanceName,
                                 Red::TagList& aFinalTags);
     static void OnFindState(uintptr_t, Red::GarmentAssemblerState* aState, Red::WeakHandle<Red::Entity>& aEntityWeak);
-    static void OnAddItem(Red::GarmentAssemblerState* aState, Red::GarmentItemAddRequest&);
-    static void OnAddCustomItem(Red::GarmentAssemblerState* aState, Red::GarmentItemAddCustomRequest&);
-    static void OnChangeItem(Red::GarmentAssemblerState* aState, Red::GarmentItemChangeRequest&);
-    static void OnChangeCustomItem(Red::GarmentAssemblerState* aState, Red::GarmentItemChangeCustomRequest&);
-    static void OnRemoveItem(uintptr_t, Red::WeakHandle<Red::Entity>&, Red::GarmentItemRemoveRequest&);
+    static void OnAddParts(Red::GarmentAssemblerState* aState, const Red::Handle<Red::AppearanceDefinition>& aApperance,
+                           uint64_t aItemHash, int32_t aOffset, int32_t aRequestID);
+    static void OnAddPartsCustomOverride(Red::GarmentAssemblerState* aState,
+                                         const Red::DynArray<Red::AppearancePartOverrides>& aOverrides,
+                                         uint64_t aItemHash, int32_t aRequestID);
+    static void OnRemoveParts(Red::GarmentAssemblerState* aState, uint64_t aItemHash, int32_t aRequestID);
     static void OnRegisterPart(uintptr_t, Red::Handle<Red::EntityTemplate>& aPart,
                                Red::Handle<Red::ComponentsStorage>& aComponents,
                                Red::Handle<Red::AppearanceDefinition>& aAppearance);
-    static uintptr_t OnProcessGarment(Red::SharedPtr<Red::GarmentProcessingContext>& aProcessor, uintptr_t a2, uintptr_t a3,
-                                      Red::GarmentLoadingParams* aParams);
+    static void* OnProcessGarment(Red::SharedPtr<Red::GarmentProcessingContext>& aProcessor, Red::JobQueue& aJobQueue,
+                                  const Red::Handle<Red::AppearanceDefinition>& aAppearance, void* a4,
+                                  Red::GarmentLoadingParams* aParams);
     static void OnProcessGarmentMesh(Raw::GarmentAssembler::ProcessMesh aCallback,
                                      Red::GarmentProcessingContext* aProcessor,
                                      uint32_t, const Red::Handle<Red::EntityTemplate>& aPartTemplate,
@@ -68,40 +70,33 @@ private:
     static void OnGameDetach();
 
     static void RegisterOffsetOverrides(const Core::SharedPtr<EntityState>& aEntityState, uint64_t aHash,
-                                      Red::Handle<Red::AppearanceDefinition>& aApperance, int32_t aOffset);
+                                        const Red::Handle<Red::AppearanceDefinition>& aApperance, int32_t aOffset);
     static void UnregisterOffsetOverrides(const Core::SharedPtr<EntityState>& aEntityState, uint64_t aHash);
-
     static void RegisterComponentOverrides(const Core::SharedPtr<EntityState>& aEntityState, uint64_t aHash,
-                                           Red::Handle<Red::AppearanceDefinition>& aApperance);
+                                           const Red::Handle<Red::AppearanceDefinition>& aApperance);
     static void RegisterComponentOverrides(const Core::SharedPtr<EntityState>& aEntityState, uint64_t aHash,
-                                           Red::DynArray<Red::AppearancePartOverrides>& aOverrides);
+                                           const Red::DynArray<Red::AppearancePartOverrides>& aOverrides);
     static void UnregisterComponentOverrides(const Core::SharedPtr<EntityState>& aEntityState, uint64_t aHash);
-
     static void UpdatePartAttributes(const Core::SharedPtr<EntityState>& aEntityState,
-                                     Red::Handle<Red::AppearanceDefinition>& aApperance);
+                                     const Red::Handle<Red::AppearanceDefinition>& aApperance);
     static void UpdatePartAssignments(const Core::SharedPtr<EntityState>& aEntityState,
                                       Red::DynArray<Red::Handle<Red::IComponent>>& aComponents,
                                       Red::DynArray<Red::ResourcePath>& aPartResources);
     static void UpdatePartAssignments(Red::DynArray<Red::Handle<Red::IComponent>>& aComponents,
                                       Red::ResourcePath aPartResource);
-
     static bool PrepareDynamicAppearanceName(const Red::Handle<Red::Entity>& aEntityWeak,
                                              Red::ResourceTokenPtr<Red::EntityTemplate>& aTemplateToken,
                                              Red::CName& aAppearanceName);
-
     static void ApplyDynamicAppearance(const Core::SharedPtr<EntityState>& aEntityState,
                                         Red::DynArray<Red::Handle<Red::IComponent>>& aComponents);
     static void ApplyComponentOverrides(const Core::SharedPtr<EntityState>& aEntityState,
                                         Red::DynArray<Red::Handle<Red::IComponent>>& aComponents, bool aForceUpdate);
     static void ApplyOffsetOverrides(const Core::SharedPtr<EntityState>& aEntityState, Red::DynArray<int32_t>& aOffsets,
                                      Red::DynArray<Red::ResourcePath>& aResourcePaths);
-
     static void UpdateDynamicAttributes(const Core::SharedPtr<EntityState>& aEntityState);
     static void UpdateDynamicAttributes(const Core::SharedPtr<EntityState>& aEntityState, Red::TweakDBID aEquippedItemID);
     static void UpdateDynamicAttributes();
-
     static bool IsUniqueAppearanceName(Red::CName aName);
-
     static void PatchHeadGarmentOverrides(const Core::SharedPtr<EntityState>& aEntityState,
                                           Red::Handle<Red::AppearanceDefinition>& aDefinition);
 

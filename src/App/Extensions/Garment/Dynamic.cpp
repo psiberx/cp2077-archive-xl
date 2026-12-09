@@ -5,7 +5,7 @@
 #include "App/Utils/Num.hpp"
 #include "App/Utils/Str.hpp"
 #include "Red/AppearanceChanger.hpp"
-#include "Red/CharacterCustomization.hpp"
+#include "Red/Shared/CharacterCustomization.hpp"
 #include "Red/TweakDB.hpp"
 
 namespace

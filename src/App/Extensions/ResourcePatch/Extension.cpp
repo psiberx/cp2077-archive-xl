@@ -4,10 +4,10 @@
 #include "App/Extensions/ResourceMeta/Extension.hpp"
 #include "Core/Facades/Container.hpp"
 #include "Red/Buffer.hpp"
-#include "Red/EntityBuilder.hpp"
 #include "Red/Mesh.hpp"
 #include "Red/MorphTarget.hpp"
 #include "Red/PersistencySystem.hpp"
+#include "Red/Shared/EntityBuilder.hpp"
 #include "Red/StreamingWorld.hpp"
 
 namespace
@@ -58,7 +58,7 @@ bool App::ResourcePatchExtension::Load()
     HookBefore<Raw::AppearanceResource::PostLoad>(&OnAppearanceResourceLoad).OrThrow();
     HookBefore<Raw::CMesh::PostLoad>(&OnMeshResourceLoad).OrThrow();
     Hook<Raw::MorphTargetMesh::PostLoad>(&OnMorphTargetResourceLoad).OrThrow();
-    HookBefore<Raw::EntityBuilder::ScheduleExtractComponentsJob>(&OnEntityPackageLoad).OrThrow();
+    HookBefore<Raw::EntityBuilder::ScheduleComponentsExtraction>(&OnEntityPackageLoad).OrThrow();
     HookAfter<Raw::AppearanceDefinition::ExtractPartComponents>(&OnPartPackageExtract).OrThrow();
     HookAfter<Raw::GarmentAssembler::ExtractComponentsJob>(&OnGarmentPackageExtract).OrThrow();
     HookAfter<Raw::PersistencySystem::SetPersistentStateData>(&OnSetPersistentStateData).OrThrow();
@@ -77,7 +77,7 @@ bool App::ResourcePatchExtension::Unload()
     Unhook<Raw::AppearanceResource::PostLoad>();
     Unhook<Raw::CMesh::PostLoad>();
     Unhook<Raw::MorphTargetMesh::PostLoad>();
-    Unhook<Raw::EntityBuilder::ScheduleExtractComponentsJob>();
+    Unhook<Raw::EntityBuilder::ScheduleComponentsExtraction>();
     Unhook<Raw::AppearanceDefinition::ExtractPartComponents>();
     Unhook<Raw::GarmentAssembler::ExtractComponentsJob>();
     Unhook<Raw::PersistencySystem::SetPersistentStateData>();
@@ -744,10 +744,9 @@ void App::ResourcePatchExtension::OnMorphTargetResourceLoad(Red::MorphTargetMesh
     Raw::MorphTargetMesh::PostLoad(aMorphTarget, aParams);
 }
 
-void App::ResourcePatchExtension::OnEntityPackageLoad(Red::JobQueue& aJobQueue, void*,
-                                                      Red::EntityBuilderJobParams* aParams)
+void App::ResourcePatchExtension::OnEntityPackageLoad(Red::EntityBuilder* aBuilder, Red::JobQueue& aJobQueue)
 {
-    aJobQueue.Dispatch([entityBuilderWeak = aParams->entityBuilderWeak](const Red::JobGroup& aJobGroup) {
+    aJobQueue.Dispatch([entityBuilderWeak = aBuilder->self](const Red::JobGroup& aJobGroup) {
         auto entityBuilder = entityBuilderWeak.Lock();
 
         if (!entityBuilder)
@@ -785,7 +784,7 @@ void App::ResourcePatchExtension::OnEntityPackageLoad(Red::JobQueue& aJobQueue, 
         }
     });
 
-    aJobQueue.Dispatch([entityBuilderWeak = aParams->entityBuilderWeak](const Red::JobGroup& aJobGroup) {
+    aJobQueue.Dispatch([entityBuilderWeak = aBuilder->self](const Red::JobGroup& aJobGroup) {
         auto entityBuilder = entityBuilderWeak.Lock();
 
         if (!entityBuilder)
@@ -837,15 +836,14 @@ void App::ResourcePatchExtension::OnPartPackageExtract(
     PatchPackageResults(aPartToken->resource, aResultObjects, false, true, false);
 }
 
-void App::ResourcePatchExtension::OnGarmentPackageExtract(Red::GarmentExtractionParams* aParams,
+void App::ResourcePatchExtension::OnGarmentPackageExtract(Red::SharedPtr<Red::GarmentProcessingContext>& aContext,
+                                                          Red::Handle<Red::entEntityTemplate>& aPartTemplate, void* a3,
                                                           const Red::JobGroup& aJobGroup)
 {
-    const auto& patchList = GetPatchList(aParams->partTemplate->path);
+    const auto& patchList = GetPatchList(aPartTemplate->path);
 
     if (patchList.empty())
         return;
-
-    auto originalEntityTemplate = aParams->partTemplate;
 
     for (const auto& patchInstance : patchList)
     {
@@ -856,12 +854,9 @@ void App::ResourcePatchExtension::OnGarmentPackageExtract(Red::GarmentExtraction
 
         if (patchInstance->Modifies(EntityTemplateComponentsProp))
         {
-            aParams->partTemplate = patchResource;
-            Raw::GarmentAssembler::ExtractComponentsJob(aParams, aJobGroup);
+            Raw::GarmentAssembler::ExtractComponentsJob(aContext, patchResource, a3, aJobGroup);
         }
     }
-
-    aParams->partTemplate = originalEntityTemplate;
 }
 
 void App::ResourcePatchExtension::OnStreamingWorldLoad(Red::worldStreamingWorld* aWorld)

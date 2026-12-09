@@ -45,7 +45,7 @@ void App::ExtensionService::OnBootstrap()
     m_loader->Add<PuppetStateExtension>();
     m_loader->Add<QuestPhaseExtension>();
     m_loader->Add<WorldStreamingExtension>();
-    m_loader->Add<InkSpawnerExtension>();
+    // m_loader->Add<InkSpawnerExtension>();
 
     HookOnceAfter<Raw::GameApplication::InitResourceDepot>([&]() {
         m_loader->Configure();

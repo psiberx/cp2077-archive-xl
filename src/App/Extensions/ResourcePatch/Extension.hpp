@@ -4,9 +4,9 @@
 #include "App/Extensions/ResourcePatch/Config.hpp"
 #include "App/Shared/ResourcePathRegistry.hpp"
 #include "Red/AppearanceResource.hpp"
-#include "Red/EntityBuilder.hpp"
 #include "Red/EntityTemplate.hpp"
 #include "Red/GarmentAssembler.hpp"
+#include "Red/Shared/EntityBuilder.hpp"
 #include "Red/Shared/Serialization.hpp"
 
 namespace App
@@ -69,10 +69,12 @@ private:
     static void OnAppearanceResourceLoad(Red::AppearanceResource* aResource, Red::PostLoadParams*);
     static void OnMeshResourceLoad(Red::CMesh* aMesh, Red::PostLoadParams* aParams);
     static void OnMorphTargetResourceLoad(Red::MorphTargetMesh* aMorphTarget, Red::PostLoadParams* aParams);
-    static void OnEntityPackageLoad(Red::JobQueue& aJobQueue, void*, Red::EntityBuilderJobParams* aParams);
+    static void OnEntityPackageLoad(Red::EntityBuilder* aBuilder, Red::JobQueue& aJobQueue);
     static void OnPartPackageExtract(Red::DynArray<Red::Handle<Red::ISerializable>>& aResultObjects,
                                      const Red::SharedPtr<Red::ResourceToken<Red::EntityTemplate>>& aPartToken);
-    static void OnGarmentPackageExtract(Red::GarmentExtractionParams* aParams, const Red::JobGroup& aJobGroup);
+    static void OnGarmentPackageExtract(Red::SharedPtr<Red::GarmentProcessingContext>& aContext,
+                                        Red::Handle<Red::entEntityTemplate>& aPartTemplate, void* a3,
+                                        const Red::JobGroup& aJobGroup);
     static void OnStreamingWorldLoad(Red::worldStreamingWorld* aWorld);
     static void OnCurveSetResourceLoad(Red::CurveSet* aResource);
     static void OnDeviceResourceLoad(Red::gameDeviceResource* aResource);

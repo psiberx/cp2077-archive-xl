@@ -1,9 +1,8 @@
 #pragma once
 
-#include "App/Extensions/ExtensionBase.hpp"
 #include "App/Extensions/Customization/Config.hpp"
+#include "App/Extensions/ExtensionBase.hpp"
 #include "Red/AppearanceChanger.hpp"
-#include "Red/CharacterCustomization.hpp"
 
 namespace App
 {

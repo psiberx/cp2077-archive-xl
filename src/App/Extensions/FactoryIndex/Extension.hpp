@@ -15,7 +15,7 @@ public:
     void Configure() override;
 
 private:
-    static void OnLoadFactoryAsync(uintptr_t aIndex, Red::ResourcePath aPath, uintptr_t aContext);
+    static void OnLoadFactoryAsync(void* aIndex, Red::ResourcePath aPath, void* aContext);
 
     inline static Core::Map<Red::ResourcePath, std::string> s_factories;
     inline static Core::SharedPtr<ResourcePathRegistry> s_resourcePathRegistry;

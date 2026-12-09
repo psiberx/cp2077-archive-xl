@@ -3,6 +3,7 @@
 #include "App/Extensions/ResourceMeta/Extension.hpp"
 #include "Red/AppearanceResource.hpp"
 #include "Red/Buffer.hpp"
+#include "Red/Shared/CharacterCustomization.hpp"
 #include "Red/TweakDB.hpp"
 
 namespace

@@ -73,17 +73,11 @@ struct EntityBuilderJobParams
 
 namespace Raw::EntityBuilder
 {
-// using Template = Core::OffsetPtr<0x90, Red::Handle<Red::EntityTemplate>>;
-// using Entity = Core::OffsetPtr<0xB0, Red::Handle<Red::Entity>>;
-// using Components = Core::OffsetPtr<0xC0, Red::DynArray<Red::Handle<Red::IComponent>>>;
-// using VisualTags = Core::OffsetPtr<0xF8, Red::redTagList>;
-// using Flags = Core::OffsetPtr<0x110, uint8_t>;
-
-constexpr auto ExtractComponentsJob = Core::RawFunc<
-    /* addr = */ Red::AddressLib::EntityBuilder_ExtractComponentsJob,
+constexpr auto ComponentsExtractionJob = Core::RawFunc<
+    /* addr = */ Red::AddressLib::EntityBuilder_ComponentsExtractionJob,
     /* type = */ void (*)(Red::EntityBuilderJobParams* aParams, void* a2)>();
 
-constexpr auto ScheduleExtractComponentsJob = Core::RawFunc<
-    /* addr = */ Red::AddressLib::EntityBuilder_ScheduleExtractComponentsJob,
-    /* type = */ void (*)(Red::JobQueue& aJobQueue, void* a2, Red::EntityBuilderJobParams* aParams)>();
+constexpr auto ScheduleComponentsExtraction = Core::RawFunc<
+    /* addr = */ Red::AddressLib::EntityBuilder_ScheduleComponentsExtraction,
+    /* type = */ void (*)(Red::EntityBuilder* aBuilder, Red::JobQueue& aJobQueue)>();
 }

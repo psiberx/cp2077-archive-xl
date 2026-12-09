@@ -1,6 +1,9 @@
 #include "Extension.hpp"
 #include "App/Extensions/Garment/Extension.hpp"
-#include "Red/ItemObject.hpp"
+#include "Red/Shared/AttachmentSlots.hpp"
+#include "Red/Shared/ItemObject.hpp"
+#include "Red/Shared/TransactionSystem.hpp"
+#include "Red/TPPRepresentationComponent.hpp"
 #include "Red/TweakDB.hpp"
 
 namespace
@@ -22,6 +25,7 @@ constexpr auto HideInnerSleevesSuffixValue = "Part";
 constexpr auto ShowInnerSleevesSuffixValue = "Full";
 
 constexpr auto EmptyAppearanceName = Red::CName("empty_appearance_default");
+constexpr auto HideFootwearTag = Red::CName("hide_S1");
 }
 
 std::string_view App::AttachmentExtension::GetName()
@@ -32,17 +36,16 @@ std::string_view App::AttachmentExtension::GetName()
 bool App::AttachmentExtension::Load()
 {
     HookAfter<Raw::AttachmentSlots::InitializeSlots>(&OnInitializeSlots).OrThrow();
-    Hook<Raw::AttachmentSlots::IsSlotSpawning>(&OnSlotSpawningCheck).OrThrow();
+    Hook<Raw::TransactionSystem::IsSlotSpawningAnyItem>(&OnSlotSpawningCheck).OrThrow();
     HookAfter<Raw::TPPRepresentationComponent::OnAttach>(&OnAttachTPP).OrThrow();
-    HookAfter<Raw::TPPRepresentationComponent::IsAffectedSlot>(&OnSlotCheckTPP).OrThrow();
+    HookBefore<Raw::TPPRepresentationComponent::OnItemEquipped>(&OnItemEquippedTPP).OrThrow();
+    HookBefore<Raw::TPPRepresentationComponent::OnItemUnequipped>(&OnItemUnequippedTPP).OrThrow();
     HookAfter<Raw::CharacterCustomizationHairstyleController::CheckState>(&OnCheckHairState).OrThrow();
-    //HookAfter<Raw::CharacterCustomizationGenitalsController::CheckState>(&OnCheckBodyState).OrThrow();
-    HookAfter<Raw::CharacterCustomizationFeetController::CheckState>(&OnCheckFeetState).OrThrow();
+    HookAfter<Raw::CharacterCustomizationFeetController::OnSlotUpdated>(&OnFeetSlotUpdated).OrThrow();
     HookWrap<Raw::AppearanceChanger::GetSuffixValue>(&OnGetSuffixValue).OrThrow();
-    Hook<Raw::AttachmentSlots::UpdateWithExclusiveLock>(&OnUpdateWithExclusiveLock).OrThrow();
 
     {
-        std::unique_lock _(s_slotsMutex);
+        std::unique_lock _(s_slotsLock);
         s_dependentSlots[TorsoSlot].insert(ChestSlot);
         s_dependentSlots[FeetSlot].insert(LegsSlot);
         s_dependentSlots[HandsSlot].insert(ChestSlot);
@@ -55,14 +58,13 @@ bool App::AttachmentExtension::Load()
 bool App::AttachmentExtension::Unload()
 {
     Unhook<Raw::AttachmentSlots::InitializeSlots>();
-    Unhook<Raw::AttachmentSlots::IsSlotSpawning>();
+    Unhook<Raw::TransactionSystem::IsSlotSpawningAnyItem>();
     Unhook<Raw::TPPRepresentationComponent::OnAttach>();
-    Unhook<Raw::TPPRepresentationComponent::IsAffectedSlot>();
+    Unhook<Raw::TPPRepresentationComponent::OnItemEquipped>();
+    Unhook<Raw::TPPRepresentationComponent::OnItemUnequipped>();
     Unhook<Raw::CharacterCustomizationHairstyleController::CheckState>();
-    // Unhook<Raw::CharacterCustomizationGenitalsController::CheckState>();
-    Unhook<Raw::CharacterCustomizationFeetController::CheckState>();
+    Unhook<Raw::CharacterCustomizationFeetController::OnSlotUpdated>();
     Unhook<Raw::AppearanceChanger::GetSuffixValue>();
-    Unhook<Raw::AttachmentSlots::UpdateWithExclusiveLock>();
 
     return true;
 }
@@ -78,8 +80,7 @@ void App::AttachmentExtension::OnInitializeSlots(Red::game::AttachmentSlots* aCo
 //         LogDebug("[{}] [event=InitializeSlots ent={}]", ExtensionName, entityID->hash);
 // #endif
 
-        std::unique_lock _(s_slotsMutex);
-        auto tweakDB = Red::TweakDB::Get();
+        std::unique_lock _(s_slotsLock);
 
         for (auto& slotID : aSlotIDs)
         {
@@ -110,31 +111,29 @@ void App::AttachmentExtension::OnInitializeSlots(Red::game::AttachmentSlots* aCo
     }
 }
 
-bool App::AttachmentExtension::OnSlotSpawningCheck(Red::game::AttachmentSlots* aComponent, Red::TweakDBID aSlotID)
+bool App::AttachmentExtension::OnSlotSpawningCheck(Red::ITransactionSystem* aSystem, Red::IScriptable* aOwner,
+                                                   Red::TweakDBID aSlotID)
 {
 #ifndef NDEBUG
     auto debugSlotName = Red::ToStringDebug(aSlotID);
 #endif
 
-    bool result = Raw::AttachmentSlots::IsSlotSpawning(aComponent, aSlotID);
+    bool result = Raw::TransactionSystem::IsSlotSpawningAnyItem(aSystem, aOwner, aSlotID);
 
     if (!result)
     {
-// #ifndef NDEBUG
-//         LogDebug("[{}] [event=SlotSpawningCheck]", ExtensionName);
-// #endif
-
-        std::shared_lock _(s_slotsMutex);
+        std::shared_lock _(s_slotsLock);
         const auto& subSlots = s_extraSlots.find(aSlotID);
         if (subSlots != s_extraSlots.end())
         {
             for (const auto& subSlotID : subSlots->second)
             {
-                result = !Raw::AttachmentSlots::IsSlotEmpty(aComponent, subSlotID)
-                         || Raw::AttachmentSlots::IsSlotSpawning(aComponent, subSlotID);
-
-                if (result)
+                if (!aSystem->IsSlotEmpty(aOwner, subSlotID) ||
+                    Raw::TransactionSystem::IsSlotSpawningAnyItem(aSystem, aOwner, subSlotID))
+                {
+                    result = true;
                     break;
+                }
             }
         }
     }
@@ -150,7 +149,7 @@ void App::AttachmentExtension::OnAttachTPP(Red::game::TPPRepresentationComponent
 
     auto transactionSystem = Red::GetGameSystem<Red::ITransactionSystem>();
 
-    std::shared_lock _(s_slotsMutex);
+    std::shared_lock _(s_slotsLock);
 
     for (const auto slotID : TPPAffectedSlots)
     {
@@ -181,7 +180,7 @@ void App::AttachmentExtension::OnAttachTPP(Red::game::TPPRepresentationComponent
 #ifndef NDEBUG
                         auto debugItemName = Red::ToStringDebug(itemID);
 #endif
-                        Raw::TPPRepresentationComponent::RegisterAffectedItem(aComponent, itemID, slotData->itemObject);
+                        RegisterAdditionalObjectToDissolve(aComponent, itemID, slotData->itemObject);
                     }
                 }
             }
@@ -189,20 +188,78 @@ void App::AttachmentExtension::OnAttachTPP(Red::game::TPPRepresentationComponent
     }
 }
 
-void App::AttachmentExtension::OnSlotCheckTPP(bool& aAffected, Red::TweakDBID aSlotID)
+void App::AttachmentExtension::OnItemEquippedTPP(Red::game::TPPRepresentationComponent* aComponent,
+                                                 Red::TweakDBID aItemID, Red::TweakDBID aSlotID)
 {
-    if (!aAffected)
+    if (!IsAffectedBaseSlotTPP(aSlotID) && IsAffectedExtraSlotTPP(aSlotID))
     {
+        auto transactionSystem = Raw::TPPRepresentationComponent::TransactionSystem::Ref(aComponent);
+
+        Red::Handle<Red::ItemObject> itemObject;
+        transactionSystem->GetItemInSlot(aComponent->owner, aSlotID, itemObject);
+
+        if (itemObject)
+        {
+            RegisterAdditionalObjectToDissolve(aComponent, aItemID, itemObject);
+        }
+    }
+}
+
+void App::AttachmentExtension::OnItemUnequippedTPP(Red::game::TPPRepresentationComponent* aComponent,
+                                                   Red::TweakDBID aItemID, Red::TweakDBID aSlotID)
+{
+
+    UnregisterAdditionalObjectToDissolve(aComponent, aItemID);
+}
+
+bool App::AttachmentExtension::IsAffectedBaseSlotTPP(Red::TweakDBID aSlotID)
+{
+    return std::ranges::find(TPPAffectedSlots, aSlotID) != TPPAffectedSlots.end();
+}
+
+bool App::AttachmentExtension::IsAffectedExtraSlotTPP(Red::TweakDBID aSlotID)
+{
 #ifndef NDEBUG
-        auto debugSlotName = Red::ToStringDebug(aSlotID);
+    auto debugSlotName = Red::ToStringDebug(aSlotID);
 #endif
 
-        std::shared_lock _(s_slotsMutex);
-        const auto& baseSlot = s_baseSlots.find(aSlotID);
-        if (baseSlot != s_baseSlots.end())
+    Red::TweakDBID baseSlotID;
+
+    {
+        std::shared_lock _(s_slotsLock);
+        const auto baseSlotIt = s_baseSlots.find(aSlotID);
+
+        if (baseSlotIt == s_baseSlots.end())
         {
-            aAffected = (baseSlot.value() == HeadSlot || baseSlot.value() == FaceSlot);
+            return false;
         }
+
+        baseSlotID = baseSlotIt.value();
+    }
+
+    return IsAffectedBaseSlotTPP(baseSlotID);
+}
+
+void App::AttachmentExtension::RegisterAdditionalObjectToDissolve(Red::gameTPPRepresentationComponent* aComponent,
+                                                                  Red::TweakDBID aItemID,
+                                                                  const Red::Handle<Red::ItemObject>& aItemObject)
+{
+    std::scoped_lock _(Raw::TPPRepresentationComponent::Mutex::Ref(aComponent));
+    auto& additionalObjects = Raw::TPPRepresentationComponent::AdditionalObjects::Ref(aComponent);
+
+    additionalObjects.EmplaceBack(aItemID, aItemObject);
+}
+
+void App::AttachmentExtension::UnregisterAdditionalObjectToDissolve(Red::gameTPPRepresentationComponent* aComponent,
+                                                                    Red::TweakDBID aItemID)
+{
+    std::scoped_lock _(Raw::TPPRepresentationComponent::Mutex::Ref(aComponent));
+    auto& additionalObjects = Raw::TPPRepresentationComponent::AdditionalObjects::Ref(aComponent);
+
+    auto it = std::ranges::find_if(additionalObjects, [&](auto& aObject) { return aObject.itemID == aItemID; });
+    if (it != additionalObjects.end())
+    {
+        additionalObjects.Erase(it);
     }
 }
 
@@ -219,35 +276,55 @@ void App::AttachmentExtension::OnCheckHairState(Red::game::ui::CharacterCustomiz
     }
 }
 
-void App::AttachmentExtension::OnCheckBodyState(Red::game::ui::CharacterCustomizationGenitalsController* aComponent,
-                                                  Red::CharacterBodyPartState& aUpperState,
-                                                  Red::CharacterBodyPartState& aBottomState)
+void App::AttachmentExtension::OnFeetSlotUpdated(Red::game::ui::CharacterCustomizationFeetController* aComponent)
 {
-}
+    auto transactionSystem = Red::GetGameSystem<Red::ITransactionSystem>();
+    auto activeFeetSlot = transactionSystem->FindAttachedItemsIf(aComponent->owner, [](auto& aSlotData) {
+        if (!aSlotData.itemObject)
+        {
+            return false;
+        }
 
-void App::AttachmentExtension::OnCheckFeetState(Red::game::ui::CharacterCustomizationFeetController* aComponent,
-                                                Red::CharacterBodyPartState& aLiftedState,
-                                                Red::CharacterBodyPartState& aFlatState)
-{
-    if (aLiftedState != Red::CharacterBodyPartState::Visible)
+        Red::CName itemAppearance;
+        Raw::ItemObject::GetAppearanceName(aSlotData.itemObject, itemAppearance);
+
+        if (itemAppearance == EmptyAppearanceName)
+        {
+            return false;
+        }
+
+        return aSlotData.slotID == FeetSlot || Raw::ItemObject::MatchVisualTag(aSlotData.itemObject, HideFootwearTag);
+    });
+
+    auto liftedState = activeFeetSlot ? Red::CharacterBodyPartState::Visible : Red::CharacterBodyPartState::Hidden;
+    auto flatState = activeFeetSlot ? Red::CharacterBodyPartState::Hidden : Red::CharacterBodyPartState::Visible;
+
+    if (liftedState != Red::CharacterBodyPartState::Visible)
     {
-        auto transactionSystem = Red::GetGameSystem<Red::ITransactionSystem>();
         if (transactionSystem->IsSlotEmptySpawningItem(aComponent->owner, FeetSlot))
         {
-            aLiftedState = Red::CharacterBodyPartState::Visible;
-            aFlatState = Red::CharacterBodyPartState::Hidden;
+            liftedState = Red::CharacterBodyPartState::Visible;
+            flatState = Red::CharacterBodyPartState::Hidden;
         }
     }
 
-    if (aLiftedState == Red::CharacterBodyPartState::Visible)
+    if (liftedState == Red::CharacterBodyPartState::Visible)
     {
         auto owner = Red::ToHandle(aComponent->owner);
         if (IsVisualTagActive(owner, FeetSlot, GarmentExtension::ForceFlatFeetTag))
         {
-            aLiftedState = Red::CharacterBodyPartState::Hidden;
-            aFlatState = Red::CharacterBodyPartState::Visible;
+            liftedState = Red::CharacterBodyPartState::Hidden;
+            flatState = Red::CharacterBodyPartState::Visible;
         }
     }
+
+    auto* liftedFeetData = Raw::CharacterCustomizationFeetController::LiftedFeetData::Ptr(aComponent);
+    auto* flatFeetData = Raw::CharacterCustomizationFeetController::FlatFeetData::Ptr(aComponent);
+
+    Raw::CharacterCustomizationBodyPartsController::UpdateAppearances(aComponent, liftedState, liftedFeetData,
+                                                                      aComponent->liftedFeetGroupName, aComponent->ref);
+    Raw::CharacterCustomizationBodyPartsController::UpdateAppearances(aComponent, flatState, flatFeetData,
+                                                                      aComponent->flatFeetGroupName, aComponent->ref);
 }
 
 bool App::AttachmentExtension::OnGetSuffixValue(Raw::AppearanceChanger::GetSuffixValuePtr aOriginalFunc,
@@ -267,15 +344,6 @@ bool App::AttachmentExtension::OnGetSuffixValue(Raw::AppearanceChanger::GetSuffi
     return aOriginalFunc(aItemID, a2, aOwner, aSuffixRecordID, aResult);
 }
 
-void* App::AttachmentExtension::OnUpdateWithExclusiveLock(void* a1, void* a2, void* a3, void* a4)
-{
-    const auto previous = s_skipVisualTagCheck;
-    s_skipVisualTagCheck = true;
-    const auto result = Raw::AttachmentSlots::UpdateWithExclusiveLock(a1, a2, a3, a4);
-    s_skipVisualTagCheck = previous;
-    return result;
-}
-
 bool App::AttachmentExtension::IsVisualTagActive(const Red::Handle<Red::Entity>& aOwner,
                                                  Red::TweakDBID aBaseSlotID, Red::CName aVisualTag,
                                                  Red::TweakDBID aEquippedItemID)
@@ -288,7 +356,7 @@ bool App::AttachmentExtension::IsVisualTagActive(const Red::Handle<Red::Entity>&
     }
     else
     {
-        std::shared_lock _(s_slotsMutex);
+        std::shared_lock _(s_slotsLock);
         const auto& subSlots = s_extraSlots.find(aBaseSlotID);
         if (subSlots != s_extraSlots.end())
         {
@@ -355,7 +423,7 @@ bool App::AttachmentExtension::IsVisualTagActive(Red::ITransactionSystem* aTrans
 
 Core::Set<Red::TweakDBID> App::AttachmentExtension::GetExtraSlots(Red::TweakDBID aBaseSlotID)
 {
-    std::shared_lock _(s_slotsMutex);
+    std::shared_lock _(s_slotsLock);
     const auto& extraSlotsIt = s_extraSlots.find(aBaseSlotID);
 
     if (extraSlotsIt == s_extraSlots.end())
@@ -370,7 +438,7 @@ Core::Set<Red::TweakDBID> App::AttachmentExtension::GetRelatedSlots(Red::TweakDB
     result.insert(aBaseSlotID);
 
     {
-        std::shared_lock _(s_slotsMutex);
+        std::shared_lock _(s_slotsLock);
         const auto& extraSlotsIt = s_extraSlots.find(aBaseSlotID);
         if (extraSlotsIt != s_extraSlots.end())
         {
@@ -384,7 +452,7 @@ Core::Set<Red::TweakDBID> App::AttachmentExtension::GetRelatedSlots(Red::TweakDB
 
 Core::Set<Red::TweakDBID> App::AttachmentExtension::GetDependentSlots(Red::TweakDBID aBaseSlotID)
 {
-    std::shared_lock _(s_slotsMutex);
+    std::shared_lock _(s_slotsLock);
     const auto& dependentSlotsIt = s_dependentSlots.find(aBaseSlotID);
 
     if (dependentSlotsIt == s_dependentSlots.end())

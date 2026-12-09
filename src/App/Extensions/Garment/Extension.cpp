@@ -9,8 +9,6 @@ namespace
 {
 constexpr auto ExtensionName = "GarmentOverride";
 
-constexpr auto BodyPartTag = Red::CName("PlayerBodyPart");
-
 constexpr auto DefaultAppearanceName = Red::CName("default");
 constexpr auto EmptyAppearanceName = Red::CName("empty_appearance_default");
 constexpr auto EmptyAppearancePath = Red::ResourcePath(R"(base\characters\appearances\player\items\empty_appearance.app)");
@@ -43,11 +41,9 @@ bool App::GarmentExtension::Load()
     Hook<Raw::AppearanceChanger::GetSuffixes>(&OnResolveSuffixes).OrThrow();
     HookAfter<Raw::AppearanceNameVisualTagsPreset::GetVisualTags>(&OnGetVisualTags).OrThrow();
     HookAfter<Raw::GarmentAssembler::FindState>(&OnFindState).OrThrow();
-    HookBefore<Raw::GarmentAssemblerState::AddItem>(&OnAddItem).OrThrow();
-    HookBefore<Raw::GarmentAssemblerState::AddCustomItem>(&OnAddCustomItem).OrThrow();
-    HookBefore<Raw::GarmentAssemblerState::ChangeItem>(&OnChangeItem).OrThrow();
-    HookBefore<Raw::GarmentAssemblerState::ChangeCustomItem>(&OnChangeCustomItem).OrThrow();
-    HookBefore<Raw::GarmentAssembler::RemoveItem>(&OnRemoveItem).OrThrow();
+    HookBefore<Raw::GarmentAssemblerState::AddParts>(&OnAddParts).OrThrow();
+    HookBefore<Raw::GarmentAssemblerState::AddPartsCustomOverride>(&OnAddPartsCustomOverride).OrThrow();
+    HookBefore<Raw::GarmentAssemblerState::RemoveParts>(&OnRemoveParts).OrThrow();
     Hook<Raw::GarmentAssembler::ProcessGarment>(&OnProcessGarment).OrThrow();
     HookWrap<Raw::GarmentAssembler::ProcessSkinnedMesh>(&OnProcessGarmentMesh).OrThrow();
     HookWrap<Raw::GarmentAssembler::ProcessMorphedMesh>(&OnProcessGarmentMesh).OrThrow();
@@ -79,11 +75,9 @@ bool App::GarmentExtension::Unload()
     Unhook<Raw::AppearanceChanger::GetSuffixes>();
     Unhook<Raw::AppearanceNameVisualTagsPreset::GetVisualTags>();
     Unhook<Raw::GarmentAssembler::FindState>();
-    Unhook<Raw::GarmentAssemblerState::AddItem>();
-    Unhook<Raw::GarmentAssemblerState::AddCustomItem>();
-    Unhook<Raw::GarmentAssemblerState::ChangeItem>();
-    Unhook<Raw::GarmentAssemblerState::ChangeCustomItem>();
-    Unhook<Raw::GarmentAssembler::RemoveItem>();
+    Unhook<Raw::GarmentAssemblerState::AddParts>();
+    Unhook<Raw::GarmentAssemblerState::AddPartsCustomOverride>();
+    Unhook<Raw::GarmentAssemblerState::RemoveParts>();
     Unhook<Raw::GarmentAssembler::ProcessGarment>();
     Unhook<Raw::GarmentAssembler::ProcessSkinnedMesh>();
     Unhook<Raw::GarmentAssembler::ProcessMorphedMesh>();
@@ -481,91 +475,56 @@ void App::GarmentExtension::OnFindState(uintptr_t, Red::GarmentAssemblerState* a
     }
 }
 
-void App::GarmentExtension::OnAddItem(Red::GarmentAssemblerState* aState, Red::GarmentItemAddRequest& aRequest)
+void App::GarmentExtension::OnAddParts(Red::GarmentAssemblerState* aState,
+                                       const Red::Handle<Red::AppearanceDefinition>& aApperance, uint64_t aItemHash,
+                                       int32_t aOffset, int32_t aRequestID)
 {
     if (const auto entityState = s_stateManager->FindEntityState(aState->unk00))
     {
 #ifndef NDEBUG
         LogDebug("[{}] [event=AddItem entity={} item={} app={}]",
-                 ExtensionName, entityState->GetName(), aRequest.hash, aRequest.apperance->name.ToString());
+                 ExtensionName, entityState->GetName(), aItemHash, aApperance->name.ToString());
 #endif
 
-        UpdatePartAttributes(entityState, aRequest.apperance);
-        RegisterOffsetOverrides(entityState, aRequest.hash, aRequest.apperance, aRequest.offset);
-        RegisterComponentOverrides(entityState, aRequest.hash, aRequest.apperance);
+        UpdatePartAttributes(entityState, aApperance);
+        RegisterOffsetOverrides(entityState, aItemHash, aApperance, aOffset);
+        RegisterComponentOverrides(entityState, aItemHash, aApperance);
     }
 }
 
-void App::GarmentExtension::OnAddCustomItem(Red::GarmentAssemblerState* aState,
-                                            Red::GarmentItemAddCustomRequest& aRequest)
+void App::GarmentExtension::OnAddPartsCustomOverride(Red::GarmentAssemblerState* aState,
+                                                     const Red::DynArray<Red::AppearancePartOverrides>& aOverrides,
+                                                     uint64_t aItemHash, int32_t aRequestID)
 {
     if (const auto entityState = s_stateManager->FindEntityState(aState->unk00))
     {
 #ifndef NDEBUG
-        LogDebug("[{}] [event=AddCustomItem entity={} item={} app={}]",
-                 ExtensionName, entityState->GetName(), aRequest.hash, aRequest.apperance->name.ToString());
+        LogDebug("[{}] [event=AddPartsCustomOverride entity={} item={}]",
+                 ExtensionName, entityState->GetName(), aItemHash);
 #endif
 
-        UpdatePartAttributes(entityState, aRequest.apperance);
-        RegisterOffsetOverrides(entityState, aRequest.hash, aRequest.apperance, aRequest.offset);
-        RegisterComponentOverrides(entityState, aRequest.hash, aRequest.apperance);
-        RegisterComponentOverrides(entityState, aRequest.hash, aRequest.overrides);
+        UnregisterComponentOverrides(entityState, aItemHash);
+        RegisterComponentOverrides(entityState, aItemHash, aOverrides);
     }
 }
 
-void App::GarmentExtension::OnChangeItem(Red::GarmentAssemblerState* aState, Red::GarmentItemChangeRequest& aRequest)
+void App::GarmentExtension::OnRemoveParts(Red::GarmentAssemblerState* aState, uint64_t aItemHash, int32_t aRequestID)
 {
     if (const auto entityState = s_stateManager->FindEntityState(aState->unk00))
     {
 #ifndef NDEBUG
-        LogDebug("[{}] [event=ChangeItem entity={} item={} app={}]",
-                 ExtensionName, entityState->GetName(), aRequest.hash, aRequest.apperance->name.ToString());
+        LogDebug("[{}] [event=RemoveParts entity={} item={}]",
+                 ExtensionName, entityState->GetName(), aItemHash);
 #endif
 
-        UnregisterComponentOverrides(entityState, aRequest.hash);
-        UpdatePartAttributes(entityState, aRequest.apperance);
-        RegisterComponentOverrides(entityState, aRequest.hash, aRequest.apperance);
-    }
-}
-
-void App::GarmentExtension::OnChangeCustomItem(Red::GarmentAssemblerState* aState,
-                                                    Red::GarmentItemChangeCustomRequest& aRequest)
-{
-    if (const auto entityState = s_stateManager->FindEntityState(aState->unk00))
-    {
-#ifndef NDEBUG
-        LogDebug("[{}] [event=ChangeCustomItem entity={} item={} app={}]",
-                 ExtensionName, entityState->GetName(), aRequest.hash, aRequest.apperance->name.ToString());
-#endif
-
-        UnregisterComponentOverrides(entityState, aRequest.hash);
-        UpdatePartAttributes(entityState, aRequest.apperance);
-        RegisterComponentOverrides(entityState, aRequest.hash, aRequest.apperance);
-        RegisterComponentOverrides(entityState, aRequest.hash, aRequest.overrides);
-    }
-}
-
-void App::GarmentExtension::OnRemoveItem(uintptr_t, Red::WeakHandle<Red::Entity>& aEntityWeak,
-                                         Red::GarmentItemRemoveRequest& aRequest)
-{
-    if (auto entity = aEntityWeak.Lock())
-    {
-        if (const auto entityState = s_stateManager->GetEntityState(entity))
-        {
-#ifndef NDEBUG
-            LogDebug("[{}] [event=RemoveItem entity={} item={}]",
-                     ExtensionName, entityState->GetName(), aRequest.hash);
-#endif
-
-            UnregisterOffsetOverrides(entityState, aRequest.hash);
-            UnregisterComponentOverrides(entityState, aRequest.hash);
-        }
+        UnregisterOffsetOverrides(entityState, aItemHash);
+        UnregisterComponentOverrides(entityState, aItemHash);
     }
 }
 
 void App::GarmentExtension::OnRegisterPart(uintptr_t, Red::Handle<Red::EntityTemplate>& aPart,
-                                                Red::Handle<Red::ComponentsStorage>& aComponentStorage,
-                                                Red::Handle<Red::AppearanceDefinition>& aAppearance)
+                                           Red::Handle<Red::ComponentsStorage>& aComponentStorage,
+                                           Red::Handle<Red::AppearanceDefinition>& aAppearance)
 {
 #ifndef NDEBUG
     LogDebug("[{}] [event=RegisterPart part={}]", ExtensionName, aPart->path.hash);
@@ -574,12 +533,15 @@ void App::GarmentExtension::OnRegisterPart(uintptr_t, Red::Handle<Red::EntityTem
     UpdatePartAssignments(aComponentStorage->components, aPart->path);
 }
 
-uintptr_t App::GarmentExtension::OnProcessGarment(Red::SharedPtr<Red::GarmentProcessingContext>& aProcessor,
-                                                  uintptr_t a2, uintptr_t a3, Red::GarmentLoadingParams* aParams)
+void* App::GarmentExtension::OnProcessGarment(Red::SharedPtr<Red::GarmentProcessingContext>& aProcessor,
+                                              Red::JobQueue& aJobQueue,
+                                              const Red::Handle<Red::AppearanceDefinition>& aAppearance,
+                                              void* a4,
+                                              Red::GarmentLoadingParams* aParams)
 {
     if (!aParams)
     {
-        return Raw::GarmentAssembler::ProcessGarment(aProcessor, a2, a3, aParams);
+        return Raw::GarmentAssembler::ProcessGarment(aProcessor, aJobQueue, aAppearance, a4, aParams);
     }
 
     if (const auto entityState = s_stateManager->FindEntityState(aParams->entity))
@@ -591,16 +553,14 @@ uintptr_t App::GarmentExtension::OnProcessGarment(Red::SharedPtr<Red::GarmentPro
         UpdateDynamicAttributes(entityState);
     }
 
-    uintptr_t result;
-
     {
         std::unique_lock _(s_garmentProcessingLock);
 
-        result = Raw::GarmentAssembler::ProcessGarment(aProcessor, a2, a3, aParams);
+        Raw::GarmentAssembler::ProcessGarment(aProcessor, aJobQueue, aAppearance, a4, aParams);
         s_stateManager->LinkEntityToAssembler(aParams->entity, aProcessor);
     }
 
-    return result;
+    return &aProcessor;
 }
 
 void App::GarmentExtension::OnProcessGarmentMesh(Raw::GarmentAssembler::ProcessMesh aCallback,
@@ -720,7 +680,8 @@ void App::GarmentExtension::OnGameDetach()
 }
 
 void App::GarmentExtension::RegisterOffsetOverrides(const Core::SharedPtr<EntityState>& aEntityState, uint64_t aHash,
-                                                    Red::Handle<Red::AppearanceDefinition>& aApperance, int32_t aOffset)
+                                                    const Red::Handle<Red::AppearanceDefinition>& aApperance,
+                                                    int32_t aOffset)
 {
     for (const auto& partValue : aApperance->partsValues)
     {
@@ -729,7 +690,7 @@ void App::GarmentExtension::RegisterOffsetOverrides(const Core::SharedPtr<Entity
 }
 
 void App::GarmentExtension::RegisterComponentOverrides(const Core::SharedPtr<EntityState>& aEntityState, uint64_t aHash,
-                                                       Red::Handle<Red::AppearanceDefinition>& aApperance)
+                                                       const Red::Handle<Red::AppearanceDefinition>& aApperance)
 {
     RegisterComponentOverrides(aEntityState, aHash, aApperance->partsOverrides);
 
@@ -751,7 +712,7 @@ void App::GarmentExtension::RegisterComponentOverrides(const Core::SharedPtr<Ent
 }
 
 void App::GarmentExtension::RegisterComponentOverrides(const Core::SharedPtr<EntityState>& aEntityState, uint64_t aHash,
-                                                       Red::DynArray<Red::AppearancePartOverrides>& aOverrides)
+                                                       const Red::DynArray<Red::AppearancePartOverrides>& aOverrides)
 {
     for (const auto& partOverrides : aOverrides)
     {
@@ -778,7 +739,7 @@ void App::GarmentExtension::UnregisterComponentOverrides(const Core::SharedPtr<E
 }
 
 void App::GarmentExtension::UpdatePartAttributes(const Core::SharedPtr<EntityState>& aEntityState,
-                                                 Red::Handle<Red::AppearanceDefinition>& aApperance)
+                                                 const Red::Handle<Red::AppearanceDefinition>& aApperance)
 {
     for (const auto& partValue : aApperance->partsValues)
     {

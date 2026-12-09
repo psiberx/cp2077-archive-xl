@@ -12,15 +12,24 @@ enum class CharacterBodyPartState : uint32_t
 };
 }
 
+namespace Raw::CharacterCustomizationBodyPartsController
+{
+constexpr auto UpdateAppearances = Core::RawVFunc<
+    /* offset = */ 0x2A8,
+    /* type = */ void (Red::gameuiCharacterCustomizationBodyPartsController::*)(
+        Red::CharacterBodyPartState aState, void* a2, Red::CName aGroup,
+        const Red::WeakHandle<Red::ISerializable>& aWeakComponent)>();
+}
+
 namespace Raw::CharacterCustomizationHairstyleController
 {
 constexpr auto OnDetach = Core::RawFunc<
     /* addr = */ Red::AddressLib::CharacterCustomizationHairstyleController_OnDetach,
-    /* type = */ void (*)(Red::game::ui::CharacterCustomizationHairstyleController* aComponent, uintptr_t a2)>();
+    /* type = */ void (*)(Red::gameuiCharacterCustomizationHairstyleController* aComponent, uintptr_t a2)>();
 
 constexpr auto CheckState = Core::RawFunc<
     /* addr = */ Red::AddressLib::CharacterCustomizationHairstyleController_CheckState,
-    /* type = */ void (*)(Red::game::ui::CharacterCustomizationHairstyleController* aComponent,
+    /* type = */ void (*)(Red::gameuiCharacterCustomizationHairstyleController* aComponent,
                           Red::CharacterBodyPartState& aHairState)>();
 }
 
@@ -28,27 +37,23 @@ namespace Raw::CharacterCustomizationGenitalsController
 {
 constexpr auto OnAttach = Core::RawFunc<
     /* addr = */ Red::AddressLib::CharacterCustomizationGenitalsController_OnAttach,
-    /* type = */ void (*)(Red::game::ui::CharacterCustomizationGenitalsController* aComponent)>();
+    /* type = */ void (*)(Red::gameuiCharacterCustomizationGenitalsController* aComponent)>();
 
 constexpr auto CheckState = Core::RawFunc<
     /* addr = */ Red::AddressLib::CharacterCustomizationGenitalsController_CheckState,
-    /* type = */ void (*)(Red::game::ui::CharacterCustomizationGenitalsController* aComponent,
+    /* type = */ void (*)(Red::gameuiCharacterCustomizationGenitalsController* aComponent,
                           Red::CharacterBodyPartState& aUpperState,
                           Red::CharacterBodyPartState& aBottomState)>();
 }
 
 namespace Raw::CharacterCustomizationFeetController
 {
-// constexpr auto GetOwner = Core::RawFunc<
-//     /* addr = */ Red::AddressLib::CharacterCustomizationFeetController_GetOwner,
-//     /* type = */ void (*)(Red::game::ui::CharacterCustomizationFeetController* aComponent,
-//                           Red::Handle<Red::Entity>& aOwner)>();
+using LiftedFeetData = Core::OffsetPtr<0xD0, uint8_t>;
+using FlatFeetData = Core::OffsetPtr<0x120, uint8_t>;
 
-constexpr auto CheckState = Core::RawFunc<
-    /* addr = */ Red::AddressLib::CharacterCustomizationFeetController_CheckState,
-    /* type = */ void (*)(Red::game::ui::CharacterCustomizationFeetController* aComponent,
-                          Red::CharacterBodyPartState& aLiftedState,
-                          Red::CharacterBodyPartState& aFlatState)>();
+constexpr auto OnSlotUpdated = Core::RawFunc<
+    /* addr = */ Red::AddressLib::CharacterCustomizationFeetController_OnSlotUpdated,
+    /* type = */ void (*)(Red::gameuiCharacterCustomizationFeetController* aComponent)>();
 }
 
 namespace Raw::CharacterCustomizationState
@@ -119,26 +124,26 @@ constexpr auto GetResource = Core::RawFunc<
 constexpr auto InitializeAppOption = Core::RawFunc<
     /* addr = */ Red::AddressLib::CharacterCustomizationSystem_InitializeAppOption,
     /* type = */ void (*)(Red::gameuiICharacterCustomizationSystem* aSystem,
-                          Red::game::ui::CharacterCustomizationPart aPartType,
-                          Red::Handle<Red::game::ui::CharacterCustomizationOption>& aOption,
+                          Red::gameuiCharacterCustomizationPart aPartType,
+                          Red::Handle<Red::gameuiCharacterCustomizationOption>& aOption,
                           Red::Map<Red::CName, Red::CName>& aStateOptions,
-                          Red::Map<Red::CName, Red::Handle<Red::game::ui::CharacterCustomizationOption>>& aUiSlots)>();
+                          Red::Map<Red::CName, Red::Handle<Red::gameuiCharacterCustomizationOption>>& aUiSlots)>();
 
 constexpr auto InitializeMorphOption = Core::RawFunc<
     /* addr = */ Red::AddressLib::CharacterCustomizationSystem_InitializeMorphOption,
     /* type = */ void (*)(Red::gameuiICharacterCustomizationSystem* aSystem,
-                          Red::Handle<Red::game::ui::CharacterCustomizationOption>& aOption,
+                          Red::Handle<Red::gameuiCharacterCustomizationOption>& aOption,
                           Red::Map<Red::CName, Red::CName>& aStateOptions,
-                          Red::Map<Red::CName, Red::Handle<Red::game::ui::CharacterCustomizationOption>>& aUiSlots)>();
+                          Red::Map<Red::CName, Red::Handle<Red::gameuiCharacterCustomizationOption>>& aUiSlots)>();
 
 constexpr auto InitializeSwitcherOption = Core::RawFunc<
     /* addr = */ Red::AddressLib::CharacterCustomizationSystem_InitializeSwitcherOption,
     /* type = */ bool (*)(Red::gameuiICharacterCustomizationSystem* aSystem,
-                          Red::game::ui::CharacterCustomizationPart aPartType,
-                          Red::Handle<Red::game::ui::CharacterCustomizationOption>& aOption,
+                          Red::gameuiCharacterCustomizationPart aPartType,
+                          Red::Handle<Red::gameuiCharacterCustomizationOption>& aOption,
                           int32_t aCurrentIndex,
                           uint64_t a5,
-                          Red::Map<Red::CName, Red::Handle<Red::game::ui::CharacterCustomizationOption>>& aUiSlots)>();
+                          Red::Map<Red::CName, Red::Handle<Red::gameuiCharacterCustomizationOption>>& aUiSlots)>();
 }
 
 namespace Raw::CharacterCustomizationHelper

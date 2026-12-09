@@ -3,7 +3,7 @@
 #include "App/Extensions/Garment/Extension.hpp"
 #include "App/Extensions/PuppetState/Extension.hpp"
 #include "Core/Facades/Log.hpp"
-#include "Red/ItemObject.hpp"
+#include "Red/Shared/ItemObject.hpp"
 #include "Red/TweakDB.hpp"
 
 namespace
