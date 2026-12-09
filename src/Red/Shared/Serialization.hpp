@@ -55,9 +55,10 @@ struct IMapper
 {
     struct MapBufferParam
     {
-        BufferHandleRO* uncompressed; // 00
-        BufferHandleRO* compressed;   // 08
-        uint64_t flags;               // 10
+        BufferHandleRO* uncompressed{}; // 00
+        BufferHandleRO* compressed{};   // 08
+        bool enableCompression{false};  // 10
+        uint8_t flags[0x18 - 0x11]{};   // 11
     };
     RED4EXT_ASSERT_SIZE(MapBufferParam, 0x18);
 
@@ -153,14 +154,26 @@ struct MemoryFileReader : IFile
     void ClearError() override;                           // 38
     const char* GetFileNameForDebug() const override;     // 40
 
-    const uint8_t* data;        // 20
-    uint32_t size;     // 28
-    uint64_t position; // 30
+    const uint8_t* data; // 20
+    uint32_t size;       // 28
+    uint64_t position;   // 30
 };
 RED4EXT_ASSERT_SIZE(MemoryFileReader, 0x38);
 RED4EXT_ASSERT_OFFSET(MemoryFileReader, data, 0x20);
 RED4EXT_ASSERT_OFFSET(MemoryFileReader, size, 0x28);
 RED4EXT_ASSERT_OFFSET(MemoryFileReader, position, 0x30);
+
+struct RawFileReader : IFile
+{
+    static UniquePtr<RawFileReader> Create(const CString& aPath);
+
+    HANDLE handle;              // 20
+    uint8_t flag;               // 28
+    uint8_t unk29[0x30 - 0x29]; // 29
+    CString path;               // 30
+};
+RED4EXT_ASSERT_SIZE(RawFileReader, 0x50);
+RED4EXT_ASSERT_OFFSET(RawFileReader, path, 0x30);
 
 struct FileTables
 {
@@ -316,11 +329,11 @@ struct StructureMapper : IMapper
 
     struct BufferInfo
     {
-        BufferHandleRO uncompressed;        // 00
-        BufferHandleRO compressed;          // 10
-        uint32_t unk20;                     // 20
-        FileTablesBuilder::BufferInfo info; // 24
-        uint32_t unk34;                     // 34
+        BufferHandleRO uncompressed;          // 00
+        BufferHandleRO compressed;            // 10
+        uint32_t unk20{};                     // 20
+        FileTablesBuilder::BufferInfo info{}; // 24
+        uint32_t unk34{};                     // 34
     };
     RED4EXT_ASSERT_SIZE(BufferInfo, 0x38);
     RED4EXT_ASSERT_OFFSET(BufferInfo, uncompressed, 0x0);
@@ -587,11 +600,16 @@ struct ResourceSerializer
 
     static void WriteDeferredDataBuffer(DeferredDataBuffer* aBuffer, IFile* aStream);
     static void SetResourcePathResolver(ResourcePathResolver aResolver);
+    static void EnableCompression();
 
 private:
     static bool SaveObjects(IFile* aStream, const SavingContext* aContext);
 
+    static void* OodleMalloc(uint64_t aSize, uint32_t aAlignment);
+    static void OodleFree(void* aMemory);
+
     inline static ResourcePathResolver s_resourcePathResolver;
+    inline static bool s_enableCompression{false};
 };
 
 struct DataBufferProxyStream : BaseStream
@@ -606,7 +624,7 @@ struct DataBufferProxyStream : BaseStream
     {
         if (aLength == 4)
         {
-            *reinterpret_cast<uint32_t*>(aBuffer) = buffer.buffer.size;
+            *static_cast<uint32_t*>(aBuffer) = buffer.buffer.size;
         }
         else if (aLength == buffer.buffer.size)
         {
@@ -647,6 +665,13 @@ struct ObjectSerializer
     template<class T>
     static void ReadFromFile(Handle<T>& aObject, const std::filesystem::path& aPath);
 };
+}
+
+namespace Raw::RawFileReader
+{
+constexpr auto Create = Core::RawFunc<
+    /* addr = */ Red::AddressLib::RawFileReader_Create,
+    /* type = */ void* (*)(Red::UniquePtr<Red::RawFileReader>& aOut, const Red::CString& aPath)>();
 }
 
 namespace Raw::BinaryLoaderAsyncContext
@@ -826,6 +851,10 @@ constexpr auto Serialize = Core::RawFunc<
 constexpr auto LoadContentDirect = Core::RawFunc<
     /* addr = */ Red::AddressLib::DeferredDataBuffer_LoadContentDirect,
     /* type = */ void* (*)(Red::DeferredDataBuffer* aBuffer, Red::BufferHandleRO* aHandle)>();
+
+constexpr auto SetContentDirect = Core::RawFunc<
+    /* addr = */ Red::AddressLib::DeferredDataBuffer_SetContentDirect,
+    /* type = */ void* (*)(Red::DeferredDataBuffer* aBuffer, const Red::DataBuffer& aData)>();
 }
 
 namespace Raw::DeferredDataBufferType
@@ -833,6 +862,13 @@ namespace Raw::DeferredDataBufferType
 constexpr auto Serialize = Core::RawFunc<
     /* addr = */ Red::AddressLib::DeferredDataBufferType_Serialize,
     /* type = */ bool (*)(Red::IType* aType, Red::IFile* aStream, void* aData, Red::ISerializable* aOwner)>();
+}
+
+namespace Raw::Compression
+{
+constexpr auto EnsureOodleInit = Core::RawFunc<
+    /* addr = */ Red::AddressLib::Compression_EnsureOodleInit,
+    /* type = */ void (*)()>();
 }
 
 namespace Raw::ObjectSerializer
@@ -1042,6 +1078,13 @@ inline const char* MemoryFileReader::GetFileNameForDebug() const
     return "";
 }
 
+inline UniquePtr<RawFileReader> RawFileReader::Create(const CString& aPath)
+{
+    UniquePtr<RawFileReader> reader;
+    Raw::RawFileReader::Create(reader, aPath);
+    return reader;
+}
+
 inline FileTables::FileTables()
     : strings(Memory::EngineAllocator::Get())
     , names(Memory::EngineAllocator::Get())
@@ -1178,7 +1221,7 @@ inline bool ResourceSerializer::WriteToBuffer(const Handle<T>& aObject, DynArray
     MemoryFileWriter writer(aOutput);
     SavingContext context(aObject);
 
-    context.compression = 4;
+    context.compression = s_enableCompression ? 0 : 4;
     context.cooking = true;
     writer.flags |= IFile::CookingFlag;
 
@@ -1333,21 +1376,65 @@ inline void ResourceSerializer::WriteDeferredDataBuffer(DeferredDataBuffer* aBuf
         return;
     }
 
-    BufferHandleRO content;
-    Raw::DeferredDataBuffer::LoadContentDirect(aBuffer, &content);
+    BufferHandleRO uncompressed;
+    BufferHandleRO compressed;
 
-    IMapper::MapBufferParam bufferParam{};
-    bufferParam.uncompressed = &content;
+    Raw::DeferredDataBuffer::LoadContentDirect(aBuffer, &uncompressed);
+
+    IMapper::MapBufferParam bufferParam;
+    bufferParam.uncompressed = &uncompressed;
+    bufferParam.compressed = &compressed;
+    bufferParam.enableCompression = s_enableCompression;
 
     uint16_t bufferIndex = 0;
     aStream->mapper->MapBuffer(bufferParam, bufferIndex);
 
-    aStream->Serialize(&bufferIndex, sizeof(uint16_t));
+    aStream->Serialize(&bufferIndex, sizeof(bufferIndex));
 }
 
 inline void ResourceSerializer::SetResourcePathResolver(ResourcePathResolver aResolver)
 {
     s_resourcePathResolver = std::move(aResolver);
+}
+
+inline void ResourceSerializer::EnableCompression()
+{
+    static constexpr auto OodleModuleName = L"oo2ext_7_win64.dll";
+    static constexpr auto SetAllocatorsFuncName = "OodleCore_Plugins_SetAllocators";
+
+    using OodleMallocFunc = void* (*)(uint64_t aSize, uint32_t aAlignment);
+    using OodleFreeFunc = void (*)(void* aMemory);
+    using SetAllocatorsFunc = void (*)(OodleMallocFunc, OodleFreeFunc);
+
+    auto oodleHandle = GetModuleHandleW(OodleModuleName);
+
+    if (!oodleHandle)
+    {
+        return;
+    }
+
+    auto setAllocatorsFunc = reinterpret_cast<SetAllocatorsFunc>(GetProcAddress(oodleHandle, SetAllocatorsFuncName));
+
+    if (!setAllocatorsFunc)
+    {
+        return;
+    }
+
+    Raw::Compression::EnsureOodleInit();
+    setAllocatorsFunc(&OodleMalloc, &OodleFree);
+
+    s_enableCompression = true;
+}
+
+inline void* ResourceSerializer::OodleMalloc(uint64_t aSize, uint32_t aAlignment)
+{
+    auto result = Memory::EngineAllocator::Get()->AllocAligned(aSize, uint32_t(aAlignment));
+    return result.memory;
+}
+
+inline void ResourceSerializer::OodleFree(void* aMemory)
+{
+    Memory::EngineAllocator::Get()->Free(aMemory);
 }
 
 template<class T>
@@ -1383,7 +1470,7 @@ inline void ObjectSerializer::ReadFromFile(Handle<T>& aObject, const std::filesy
 
     buffer.buffer.data = allocator->AllocAligned(buffer.buffer.size, buffer.buffer.alignment).memory;
 
-    in.read(reinterpret_cast<char*>(buffer.buffer.data), buffer.buffer.size);
+    in.read(static_cast<char*>(buffer.buffer.data), buffer.buffer.size);
 
     DataBufferProxyStream stream(buffer);
     Raw::ObjectSerializer::ReadObject(aObject, stream, Red::GetClass<T>());
