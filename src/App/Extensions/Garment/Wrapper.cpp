@@ -332,7 +332,7 @@ bool App::ComponentWrapper::LoadAppearance() const
 
     if (meshRef.LoadAsync() && meshRef.IsLoaded())
     {
-        auto meshApp = Raw::CMesh::GetAppearance(meshRef.token->resource, meshAppName);
+        auto meshApp = Raw::CMesh::FindAppearance(meshRef.token->resource, meshAppName);
         if (meshApp && meshApp->name == meshAppName)
         {
             Raw::MeshAppearance::LoadMaterialSetupAsync(*meshApp.GetPtr(), meshApp, 0);

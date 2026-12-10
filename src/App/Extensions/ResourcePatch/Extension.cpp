@@ -3,10 +3,10 @@
 #include "App/Extensions/Mesh/Extension.hpp"
 #include "App/Extensions/ResourceMeta/Extension.hpp"
 #include "Core/Facades/Container.hpp"
-#include "Red/Buffer.hpp"
 #include "Red/Mesh.hpp"
 #include "Red/MorphTarget.hpp"
 #include "Red/PersistencySystem.hpp"
+#include "Red/Shared/DataBuffer.hpp"
 #include "Red/Shared/EntityBuilder.hpp"
 #include "Red/StreamingWorld.hpp"
 
@@ -763,7 +763,7 @@ void App::ResourcePatchExtension::OnEntityPackageLoad(Red::EntityBuilder* aBuild
                                    entityBuilder->appearance.loader->disablePostLoad,
                                    entityBuilder->appearance.loader->disableImports,
                                    entityBuilder->appearance.loader->disablePreInitialization,
-                                   forceParts, aJobGroup);
+                                   forceParts, aJobGroup, entityBuilder);
         }
 
         if (entityBuilder->flags.ExtractAppearances)
@@ -778,7 +778,7 @@ void App::ResourcePatchExtension::OnEntityPackageLoad(Red::EntityBuilder* aBuild
                                            appearance.loader->disablePostLoad,
                                            appearance.loader->disableImports,
                                            appearance.loader->disablePreInitialization,
-                                           forceParts, aJobGroup);
+                                           forceParts, aJobGroup, entityBuilder);
                 }
             }
         }
@@ -807,7 +807,7 @@ void App::ResourcePatchExtension::OnEntityPackageLoad(Red::EntityBuilder* aBuild
                                 entityBuilder->appearance.loader->disablePostLoad,
                                 entityBuilder->appearance.loader->disableImports,
                                 entityBuilder->appearance.loader->disablePreInitialization,
-                                aJobGroup);
+                                aJobGroup, entityBuilder);
         }
 
         if (entityBuilder->flags.ExtractAppearances)
@@ -822,7 +822,7 @@ void App::ResourcePatchExtension::OnEntityPackageLoad(Red::EntityBuilder* aBuild
                                         appearance.loader->disablePostLoad,
                                         appearance.loader->disableImports,
                                         appearance.loader->disablePreInitialization,
-                                        aJobGroup);
+                                        aJobGroup, entityBuilder);
                 }
             }
         }
@@ -1035,7 +1035,8 @@ void App::ResourcePatchExtension::IncludeAppearanceParts(const Red::Handle<Red::
                                                          Red::DynArray<Red::Handle<Red::ISerializable>>& aResultObjects,
                                                          bool aDisablePostLoad, bool aDisableImports,
                                                          bool aDisablePreInitialization, bool aForceIncludeParts,
-                                                         const Red::JobGroup& aJobGroup)
+                                                         const Red::JobGroup& aJobGroup,
+                                                         const Red::SharedPtr<Red::EntityBuilder>& aBuilder)
 {
     if (!aResource || !aDefinition)
         return;
@@ -1054,7 +1055,7 @@ void App::ResourcePatchExtension::IncludeAppearanceParts(const Red::Handle<Red::
 
         jobQueue.Wait(partToken->job);
         jobQueue.Dispatch([partToken = std::move(partToken), &aResultObjects, aDisablePostLoad, aDisableImports,
-                           aDisablePreInitialization, aResource, aDefinition]() {
+                           aDisablePreInitialization, aResource, aDefinition, aBuilder]() {
             if (partToken->IsFailed())
                 return;
 
@@ -1151,7 +1152,8 @@ void App::ResourcePatchExtension::PatchPackageResults(const Red::Handle<Red::App
                                                       const Red::Handle<Red::AppearanceDefinition>& aDefinition,
                                                       Red::DynArray<Red::Handle<Red::ISerializable>>& aResultObjects,
                                                       bool aDisablePostLoad, bool aDisableImports,
-                                                      bool aDisablePreInitialization, const Red::JobGroup& aJobGroup)
+                                                      bool aDisablePreInitialization, const Red::JobGroup& aJobGroup,
+                                                      const Red::SharedPtr<Red::EntityBuilder>& aBuilder)
 {
     if (!aResource || !aDefinition)
         return;
@@ -1177,7 +1179,7 @@ void App::ResourcePatchExtension::PatchPackageResults(const Red::Handle<Red::App
         jobQueue.Wait(patchBufferToken->job);
         jobQueue.Dispatch([patchDefinition = std::move(patchDefinition), &aResultObjects, aDisablePostLoad,
                            aDisableImports, aDisablePreInitialization, patchPath = patchInstance->path, aResource,
-                           aDefinition](const Red::JobGroup& aJobGroup) {
+                           aDefinition, aBuilder](const Red::JobGroup& aJobGroup) {
             auto patchLayoutLoader = Red::EntityLayoutLoader(patchDefinition->compiledData);
             patchLayoutLoader.Load(patchDefinition->compiledDataHeader);
 
@@ -1191,7 +1193,7 @@ void App::ResourcePatchExtension::PatchPackageResults(const Red::Handle<Red::App
             Red::JobQueue jobQueue{aJobGroup};
             jobQueue.Wait(patchLoadingJob);
             jobQueue.Dispatch([patchObjectLoader = std::move(patchObjectLoader), &aResultObjects, patchPath,
-                               patchDefinition, aResource, aDefinition]() {
+                               patchDefinition, aResource, aDefinition, aBuilder]() {
                 if (!patchObjectLoader->results.IsEmpty())
                 {
                     MergeComponents(aResultObjects, patchObjectLoader->results, false, patchPath, aResource->path,

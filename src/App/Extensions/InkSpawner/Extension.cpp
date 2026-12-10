@@ -1,5 +1,6 @@
 #include "Extension.hpp"
 #include "Red/GameEngine.hpp"
+#include "Red/Shared/InkLibrary.hpp"
 
 namespace
 {
@@ -114,14 +115,13 @@ bool App::InkSpawnerExtension::OnAsyncSpawnLocal(Red::inkWidgetLibraryResource* 
 bool App::InkSpawnerExtension::OnAsyncSpawnExternal(Red::inkWidgetLibraryResource* aLibrary,
                                                       Red::InkSpawningInfo& aSpawningInfo,
                                                       Red::ResourcePath aExternalPath,
-                                                      Red::CName aItemName,
-                                                      bool aFlag)
+                                                      Red::CName aItemName)
 {
     if (aExternalPath && aLibrary->path != aExternalPath)
     {
         if (auto externalLibrary = ResolveDependency(aLibrary, aExternalPath))
         {
-            return OnAsyncSpawnLocal(externalLibrary, aSpawningInfo, aItemName, aFlag);
+            return OnAsyncSpawnLocal(externalLibrary, aSpawningInfo, aItemName, false);
         }
     }
 

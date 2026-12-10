@@ -24,10 +24,6 @@ constexpr auto PostLoad = Core::RawFunc<
     /* addr = */ Red::AddressLib::CMesh_PostLoad,
     /* type = */ void (*)(Red::CMesh* aResource, Red::PostLoadParams* a2)>();
 
-constexpr auto GetAppearance = Core::RawFunc<
-    /* addr = */ Red::AddressLib::CMesh_GetAppearance,
-    /* type = */ Red::Handle<Red::mesh::MeshAppearance>& (*)(Red::CMesh* aMesh, Red::CName aAppearance)>();
-
 constexpr auto FindAppearance = Core::RawFunc<
     /* addr = */ Red::AddressLib::CMesh_FindAppearance,
     /* type = */ Red::Handle<Red::mesh::MeshAppearance>& (*)(Red::CMesh* aMesh, Red::CName aAppearance)>();

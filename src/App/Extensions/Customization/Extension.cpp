@@ -2,8 +2,8 @@
 #include "App/Extensions/ResourceLink/Extension.hpp"
 #include "App/Extensions/ResourceMeta/Extension.hpp"
 #include "Red/AppearanceResource.hpp"
-#include "Red/Buffer.hpp"
 #include "Red/Shared/CharacterCustomization.hpp"
+#include "Red/Shared/DataBuffer.hpp"
 #include "Red/TweakDB.hpp"
 
 namespace
@@ -863,7 +863,7 @@ void App::CustomizationExtension::FixCustomizationAppearance(Red::AppearanceReso
             prop->SetValue(newDefinition.instance, prop->GetValuePtr<void>(sourceDefinition.instance));
         }
 
-        Red::BufferReader::Clone(newDefinition->compiledData.unk30, sourceDefinition->compiledData.unk30);
+        Red::CopyBuffer(newDefinition->compiledData, sourceDefinition->compiledData);
 
         newDefinition->name = aAppearanceName;
 

@@ -81,24 +81,20 @@ private:
     static void OnSetPersistentStateData(uint64_t a1, Red::DataBuffer& aData, uint64_t a3, uint32_t a4);
     static void OnInkAnimResourceLoad(Red::inkanimAnimationLibraryResource* aResource);
 
+    static void PatchPackageResults(const Red::Handle<Red::EntityTemplate>& aTemplate,
+                                    Red::DynArray<Red::Handle<Red::ISerializable>>& aResultObjects,
+                                    bool aDisablePostLoad, bool aDisableImports, bool aDisablePreInitialization);
+    static void PatchPackageResults(const Red::Handle<Red::AppearanceResource>& aResource,
+                                    const Red::Handle<Red::AppearanceDefinition>& aDefinition,
+                                    Red::DynArray<Red::Handle<Red::ISerializable>>& aResultObjects,
+                                    bool aDisablePostLoad, bool aDisableImports, bool aDisablePreInitialization,
+                                    const Red::JobGroup& aJobGroup, const Red::SharedPtr<Red::EntityBuilder>& aBuilder);
     static void IncludeAppearanceParts(const Red::Handle<Red::AppearanceResource>& aResource,
                                        const Red::Handle<Red::AppearanceDefinition>& aDefinition,
                                        Red::DynArray<Red::Handle<Red::ISerializable>>& aResultObjects,
                                        bool aDisablePostLoad, bool aDisableImports, bool aDisablePreInitialization,
-                                       bool aForceIncludeParts, const Red::JobGroup& aJobGroup);
-
-    static void PatchPackageResults(const Red::Handle<Red::EntityTemplate>& aTemplate,
-                                    Red::DynArray<Red::Handle<Red::ISerializable>>& aResultObjects,
-                                    bool aDisablePostLoad,
-                                    bool aDisableImports,
-                                    bool aDisablePreInitialization);
-    static void PatchPackageResults(const Red::Handle<Red::AppearanceResource>& aResource,
-                                    const Red::Handle<Red::AppearanceDefinition>& aDefinition,
-                                    Red::DynArray<Red::Handle<Red::ISerializable>>& aResultObjects,
-                                    bool aDisablePostLoad,
-                                    bool aDisableImports,
-                                    bool aDisablePreInitialization,
-                                    const Red::JobGroup& aJobGroup);
+                                       bool aForceIncludeParts, const Red::JobGroup& aJobGroup,
+                                       const Red::SharedPtr<Red::EntityBuilder>& aBuilder);
 
     static void MergeEntity(Red::DynArray<Red::Handle<Red::ISerializable>>& aResultObjects,
                             Red::DynArray<Red::Handle<Red::ISerializable>>& aPatchObjects,

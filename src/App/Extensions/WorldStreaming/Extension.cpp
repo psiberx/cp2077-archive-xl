@@ -795,7 +795,8 @@ void App::WorldStreamingExtension::OnRegisterSpots(Red::AIWorkspotManager* aMana
         auto newSize = allSpots->size + aNewSpots.Size();
         if (allSpots->capacity < newSize)
         {
-            Raw::AISpotPersistentDataArray::Reserve(allSpots, newSize);
+            auto* allSpotsArray = reinterpret_cast<Red::DynArray<Red::AISpotPersistentData>*>(allSpots);
+            allSpotsArray->Reserve(newSize);
         }
 
         allSpots->flags |= static_cast<int32_t>(Red::SortedArray<Red::AISpotPersistentData>::Flags::NotSorted);

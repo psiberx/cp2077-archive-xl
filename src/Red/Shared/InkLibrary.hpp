@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Red/InkSpawner.hpp"
+#include "InkSpawner.hpp"
 
 namespace Raw::InkWidgetLibrary
 {
@@ -9,8 +9,7 @@ constexpr auto AsyncSpawnFromExternal = Core::RawFunc<
     /* type = */ bool (*)(Red::inkWidgetLibraryResource* aLibrary,
                           Red::InkSpawningInfo& aSpawningInfo,
                           Red::ResourcePath aExternalPath,
-                          Red::CName aItemName,
-                          bool aFlag)>();
+                          Red::CName aItemName)>();
 
 constexpr auto AsyncSpawnFromLocal = Core::RawFunc<
     /* addr = */ Red::AddressLib::InkWidgetLibrary_AsyncSpawnFromLocal,

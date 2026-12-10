@@ -17,13 +17,17 @@ struct JobCompletionDeferral
 RED4EXT_ASSERT_SIZE(JobCompletionDeferral, 0x20);
 RED4EXT_ASSERT_OFFSET(JobCompletionDeferral, handle, 0x10);
 RED4EXT_ASSERT_OFFSET(JobCompletionDeferral, finished, 0x18);
+
+void WaitForJob(JobHandle& aJob);
 }
 
-namespace Raw::JobHandle
+namespace Raw::JobDispatcher
 {
+using Instance = Core::RawPtr<Red::AddressLib::JobDispatcher_Instance, void*>;
+
 constexpr auto Wait = Core::RawFunc<
-    /* addr = */ Red::AddressLib::JobHandle_Wait,
-    /* type = */ bool (*)(Red::JobHandle& aJob)>();
+    /* addr = */ Red::AddressLib::JobDispatcher_Wait,
+    /* type = */ bool (*)(void* aDispatcher, Red::JobInternalHandle* aJob, bool a3, uint32_t aTimeout, bool a5)>();
 }
 
 namespace Raw::JobCompletionDeferral
@@ -38,5 +42,13 @@ namespace Red
 inline JobCompletionDeferral::~JobCompletionDeferral()
 {
     Raw::JobCompletionDeferral::TryFinish(this);
+}
+}
+
+namespace Red
+{
+inline void WaitForJob(JobHandle& aJob)
+{
+    Raw::JobDispatcher::Wait(Raw::JobDispatcher::Instance::Ref(), aJob.internal, true, 0xFFFFFFFF, true);
 }
 }

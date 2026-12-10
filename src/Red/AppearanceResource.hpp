@@ -29,10 +29,7 @@ constexpr auto PostLoad = Core::RawFunc<
     /* type = */ void (*)(Red::AppearanceResource* aResource, Red::PostLoadParams* a2)>();
 
 constexpr auto FindAppearance = Core::RawFunc<
-    /* addr = */ Red::AddressLib::AppearanceResource_FindAppearanceDefinition,
-    /* type = */ uintptr_t (*)(Red::AppearanceResource* aResource,
-                               Red::Handle<Red::AppearanceDefinition>* aDefinition,
-                               Red::CName aName,
-                               uint32_t,
-                               uint8_t)>();
+    /* addr = */ Red::AddressLib::AppearanceResource_GetAppearance,
+    /* type = */ void* (*)(Red::AppearanceResource* aResource, Red::Handle<Red::AppearanceDefinition>& aOut,
+                           Red::CName aName, uint32_t a4, bool a5)>();
 }

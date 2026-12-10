@@ -206,8 +206,8 @@ struct FileTables
         uint16_t className; // 00
         uint16_t flags;     // 02
         uint32_t parent;    // 04
-        uint32_t offset;    // 08
-        uint32_t size;      // 0C
+        uint32_t size;      // 08
+        uint32_t offset;    // 0C
         uint32_t template_; // 10
         uint32_t crc32;     // 14
     };
@@ -215,8 +215,8 @@ struct FileTables
     RED4EXT_ASSERT_OFFSET(Export, className, 0x0);
     RED4EXT_ASSERT_OFFSET(Export, flags, 0x2);
     RED4EXT_ASSERT_OFFSET(Export, parent, 0x4);
-    RED4EXT_ASSERT_OFFSET(Export, offset, 0x8);
-    RED4EXT_ASSERT_OFFSET(Export, size, 0xC);
+    RED4EXT_ASSERT_OFFSET(Export, size, 0x8);
+    RED4EXT_ASSERT_OFFSET(Export, offset, 0xC);
     RED4EXT_ASSERT_OFFSET(Export, template_, 0x10);
     RED4EXT_ASSERT_OFFSET(Export, crc32, 0x14);
 
@@ -237,7 +237,8 @@ struct FileTables
 
     struct Buffer
     {
-        uint32_t unk00;      // 00
+        uint16_t index;      // 00
+        uint16_t flags;      // 02
         uint32_t unk04;      // 04
         uint32_t offset;     // 08
         uint32_t diskSize;   // 0C
@@ -245,6 +246,8 @@ struct FileTables
         uint32_t crc32;      // 14
     };
     RED4EXT_ASSERT_SIZE(Buffer, 0x18);
+    RED4EXT_ASSERT_OFFSET(Buffer, index, 0x0);
+    RED4EXT_ASSERT_OFFSET(Buffer, flags, 0x2);
     RED4EXT_ASSERT_OFFSET(Buffer, offset, 0x8);
     RED4EXT_ASSERT_OFFSET(Buffer, diskSize, 0xC);
     RED4EXT_ASSERT_OFFSET(Buffer, memorySize, 0x10);
@@ -294,19 +297,20 @@ struct FileTablesBuilder
         uint32_t unk00;             // 00
         uint32_t unk04;             // 04
         uint8_t unk08;              // 08
-        uint8_t unk09;              // 08
-        uint8_t unk0A;              // 08
-        uint8_t unk0B;              // 08
+        uint8_t unk09;              // 09
+        uint8_t unk0A;              // 0A
+        uint8_t unk0B;              // 0B
         uint8_t unk0C;              // 0C
         uint8_t unk0D[0x10 - 0x0D]; // 0D
     };
     RED4EXT_ASSERT_SIZE(BufferInfo, 0x10);
 
     FileTablesBuilder(FileTables& aTables, const StructureMapper& aMapper);
-    ~FileTablesBuilder();
 
-    uint32_t MapString(const StringView& aView);
+    uint16_t AddName(CName aName);
     uint32_t AddBuffer(const BufferInfo& aBuffer);
+    uint32_t MapString(const StringView& aView);
+    uint16_t MapName(CName aName) const;
 
     FileTables* tables;                     // 00
     HashMap<uint64_t, int32_t> stringMap;   // 08
@@ -393,6 +397,32 @@ RED4EXT_ASSERT_OFFSET(StructureMapper, context, 0x68);
 RED4EXT_ASSERT_OFFSET(StructureMapper, importMap, 0x130);
 RED4EXT_ASSERT_OFFSET(StructureMapper, results, 0x160);
 
+struct SavingMapper : IMapper
+{
+    SavingMapper(const StructureMapper& aMapper, FileTablesBuilder& aBuilder);
+
+    void MapName(CName aName, uint16_t& aIndex) override;                               // 08
+    void MapType(IType* aType, uint16_t& aIndex) override;                              // 10
+    void MapPointer(const Handle<ISerializable>& aHandle, int32_t& aIndex) override;    // 18
+    void MapResourceReference(ResourcePath aPath, uint16_t& aIndex) override;           // 20
+    void MapResourceDeferredReference(ResourcePath aPath, uint16_t& aIndex) override;   // 28
+    void MapBuffer(const MapBufferParam& aParam, uint16_t& aIndex) override;            // 30
+    void UnmapName(uint16_t aIndex, CName& aName) override;                             // 38
+    void UnmapType(uint16_t aIndex, IType*& aType) override;                            // 40
+    void UnmapPointer(int32_t aIndex, Handle<ISerializable>& aObject) override;         // 48
+    void UnmapResourceReference(uint16_t aIndex, ResourcePath& aPath) override;         // 50
+    void UnmapResourceDeferredReference(uint16_t aIndex, ResourcePath& aPath) override; // 58
+    void UnmapBuffer(uint16_t aIndex, void* aToken, void* aProxy) override;             // 60
+    bool IsRelinking() const override;                                                  // 68
+    ResourcePath RelinkPath(ResourcePath aPath) const override;                         // 70
+
+    const StructureMapper* mapper; // 08
+    FileTablesBuilder* builder;    // 10
+};
+RED4EXT_ASSERT_SIZE(SavingMapper, 0x18);
+RED4EXT_ASSERT_OFFSET(SavingMapper, mapper, 0x8);
+RED4EXT_ASSERT_OFFSET(SavingMapper, builder, 0x10);
+
 struct LoadingContext
 {
     struct Flags
@@ -411,19 +441,19 @@ struct LoadingContext
 
     LoadingContext();
 
-    Handle<ISerializable> parent;  // 00
-    ResourceLoader* loader;        // 10
-    uint32_t unk18;                // 18
-    void* unk20;                   // 20
-    ResourcePath path;             // 28
-    ResourcePath unk30;            // 30
-    uint8_t unk38;                 // 38
-    PostLoadParams postLoadParams; // 39
-    uint8_t unk3A;                 // 3A
-    IType* typeFilter;             // 40
-    RawDiskPosition diskPosition;  // 48 - From request
-    Flags flags;                   // 58
-    uint8_t unk5A[0x60 - 0x5A];    // 5A
+    Handle<ISerializable> parent;    // 00
+    ResourceLoader* loader;          // 10
+    uint32_t unk18{};                // 18
+    void* unk20{};                   // 20
+    ResourcePath path;               // 28
+    ResourcePath unk30;              // 30
+    uint8_t unk38{};                 // 38
+    PostLoadParams postLoadParams{}; // 39
+    uint8_t unk3A{};                 // 3A
+    IType* typeFilter{};             // 40
+    RawDiskPosition diskPosition{};  // 48 - From request
+    Flags flags{};                   // 58
+    uint8_t unk5A[0x60 - 0x5A]{};    // 5A
 };
 RED4EXT_ASSERT_SIZE(LoadingContext, 0x60);
 RED4EXT_ASSERT_OFFSET(LoadingContext, parent, 0x0);
@@ -582,10 +612,52 @@ RED4EXT_ASSERT_OFFSET(BinaryLoaderAsyncContext, loadingContext, 0x1D0);
 RED4EXT_ASSERT_OFFSET(BinaryLoaderAsyncContext, result, 0x230);
 RED4EXT_ASSERT_OFFSET(BinaryLoaderAsyncContext, token, 0x258);
 
-struct ResourceSerializer
+struct ProcessedBufferInfo
+{
+    ~ProcessedBufferInfo();
+
+    void* data;                              // 00
+    uint32_t size;                           // 08
+    uint32_t crc32;                          // 0C
+    uint8_t result[sizeof(SharedPtr<void>)]; // 10 - SharedPtr<compression::ResultBuffer>
+};
+RED4EXT_ASSERT_SIZE(ProcessedBufferInfo, 0x20);
+RED4EXT_ASSERT_OFFSET(ProcessedBufferInfo, data, 0x0);
+RED4EXT_ASSERT_OFFSET(ProcessedBufferInfo, size, 0x8);
+RED4EXT_ASSERT_OFFSET(ProcessedBufferInfo, crc32, 0xC);
+RED4EXT_ASSERT_OFFSET(ProcessedBufferInfo, result, 0x10);
+
+struct BinarySaver
 {
     using ResourcePathResolver = std::function<std::string(uint64_t)>;
 
+    static void SetupNames(const StructureMapper& aMapper, FileTablesBuilder& aBuilder);
+    static void SetupImports(const StructureMapper& aMapper, FileTablesBuilder& aBuilder);
+    static void SetupExports(const StructureMapper& aMapper, FileTablesBuilder& aBuilder);
+    static void SetupBuffers(const StructureMapper& aMapper, FileTablesBuilder& aBuilder);
+    static void SetupInplaceResources(const StructureMapper& aMapper, FileTablesBuilder& aBuilder);
+
+    static bool WriteExports(IFile* aStream, const SavingContext& aContext, const StructureMapper& aMapper,
+                             FileTablesBuilder& aBuilder, uint64_t aPosition);
+    static bool WriteBuffers(IFile* aStream, const SavingContext& aContext, const StructureMapper& aMapper,
+                             FileTablesBuilder& aBuilder, uint64_t aPosition);
+    static bool SaveObjects(IFile* aStream, const SavingContext& aContext);
+
+    static void WriteDeferredDataBuffer(DeferredDataBuffer* aBuffer, IFile* aStream);
+    static void SetResourcePathResolver(ResourcePathResolver aResolver);
+    static void EnableCompression();
+    static bool IsCompressionEnabled();
+
+private:
+    static void* OodleMalloc(uint64_t aSize, uint32_t aAlignment);
+    static void OodleFree(void* aMemory);
+
+    inline static ResourcePathResolver s_resourcePathResolver;
+    inline static bool s_enableCompression{false};
+};
+
+struct ResourceSerializer
+{
     template<class T>
     static bool WriteToBuffer(const Handle<T>& aObject, DynArray<uint8_t>& aOutput);
 
@@ -597,19 +669,6 @@ struct ResourceSerializer
 
     template<class T>
     static bool ReadFromFile(Handle<T>& aObject, const std::filesystem::path& aPath);
-
-    static void WriteDeferredDataBuffer(DeferredDataBuffer* aBuffer, IFile* aStream);
-    static void SetResourcePathResolver(ResourcePathResolver aResolver);
-    static void EnableCompression();
-
-private:
-    static bool SaveObjects(IFile* aStream, const SavingContext* aContext);
-
-    static void* OodleMalloc(uint64_t aSize, uint32_t aAlignment);
-    static void OodleFree(void* aMemory);
-
-    inline static ResourcePathResolver s_resourcePathResolver;
-    inline static bool s_enableCompression{false};
 };
 
 struct DataBufferProxyStream : BaseStream
@@ -684,13 +743,13 @@ constexpr auto Destruct = Core::RawFunc<
     /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_dtor,
     /* type = */ void (*)(Red::BinaryLoaderAsyncContext* aContext)>();
 
-constexpr auto SchedulePostLoadJobs = Core::RawFunc<
-    /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_SchedulePostLoadJobs,
-    /* type = */ void (*)(uint64_t a1, uint8_t a2, uint64_t a3, uint64_t a4, Red::BinaryLoaderAsyncContext** aCaptures)>();
-
-constexpr auto ScheduleFinalizeJobs = Core::RawFunc<
-    /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_ScheduleFinalizeJobs,
-    /* type = */ void (*)(uint64_t a1, uint8_t a2, uint64_t a3, uint64_t a4, Red::BinaryLoaderAsyncContext** aCaptures)>();
+// constexpr auto SchedulePostLoadJobs = Core::RawFunc<
+//     /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_SchedulePostLoadJobs,
+//     /* type = */ void (*)(uint64_t a1, uint8_t a2, uint64_t a3, uint64_t a4, Red::BinaryLoaderAsyncContext** aCaptures)>();
+//
+// constexpr auto ScheduleFinalizeJobs = Core::RawFunc<
+//     /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_ScheduleFinalizeJobs,
+//     /* type = */ void (*)(uint64_t a1, uint8_t a2, uint64_t a3, uint64_t a4, Red::BinaryLoaderAsyncContext** aCaptures)>();
 
 constexpr auto ExecutePostLoad = Core::RawFunc<
     /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_ExecutePostLoad,
@@ -699,10 +758,6 @@ constexpr auto ExecutePostLoad = Core::RawFunc<
 constexpr auto NotifyFinished = Core::RawFunc<
     /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_NotifyFinished,
     /* type = */ void (*)(Red::BinaryLoaderAsyncContext* aContext)>();
-
-constexpr auto IsCancelRequested = Core::RawFunc<
-    /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_IsCancelRequested,
-    /* type = */ bool (*)(Red::BinaryLoaderAsyncContext* aContext)>();
 
 constexpr auto BuildDeserializationJobChain = Core::RawFunc<
     /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_BuildDeserializationJobChain,
@@ -719,10 +774,6 @@ constexpr auto LoadFileTableHeader = Core::RawFunc<
 constexpr auto OnObjectDataLoaded = Core::RawFunc<
     /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_OnObjectDataLoaded,
     /* type = */ void (*)(void* aResult, Red::BinaryLoaderAsyncContext* aContext, int32_t aStatus)>();
-
-constexpr auto KickOffImportsFromDependencyCache = Core::RawFunc<
-    /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_KickOffImportsFromDependencyCache,
-    /* type = */ void (*)(Red::SharedPtr<Red::ResourceToken<>>& aToken, Red::BinaryLoaderAsyncContext* aContext)>();
 }
 
 namespace Raw::StructureMapper
@@ -776,41 +827,28 @@ constexpr auto Construct = Core::RawFunc<
     /* type = */ void* (*)(Red::FileTablesBuilder* aBuilder, Red::FileTables* aTables,
                            const Red::StructureMapper* aMapper)>();
 
-constexpr auto Destruct = Core::RawFunc<
-    /* addr = */ Red::AddressLib::FileTablesBuilder_dtor,
-    /* type = */ void (*)(Red::FileTablesBuilder* aBuilder)>();
-
 constexpr auto MapString = Core::RawFunc<
     /* addr = */ Red::AddressLib::FileTablesBuilder_MapString,
     /* type = */ uint32_t (*)(Red::FileTablesBuilder* aBuilder, const Red::StringView* aView)>();
+}
 
-constexpr auto AddBuffer = Core::RawFunc<
-    /* addr = */ Red::AddressLib::FileTablesBuilder_AddBuffer,
-    /* type = */ uint32_t (*)(Red::FileTablesBuilder* aBuilder,
-                              const Red::FileTablesBuilder::BufferInfo* aBufferInfo)>();
+namespace Raw::ProcessedBufferInfo::ResultBuffer
+{
+constexpr auto Destruct = Core::RawFunc<
+    /* addr = */ Red::AddressLib::ProcessedBufferInfo_ResultBufferPtr_dtor,
+    /* type = */ void (*)(void* aResultBuffer)>();
 }
 
 namespace Raw::BinarySaver
 {
-constexpr auto SetupNames = Core::RawFunc<
-    /* addr = */ Red::AddressLib::BinarySaver_SetupNames,
-    /* type = */ void (*)(Red::StructureMapper* aMapper, Red::FileTablesBuilder* aBuilder)>();
-
 constexpr auto SetupExports = Core::RawFunc<
     /* addr = */ Red::AddressLib::BinarySaver_SetupExports,
-    /* type = */ void (*)(Red::StructureMapper* aMapper, Red::FileTablesBuilder* aBuilder)>();
+    /* type = */ void (*)(const Red::StructureMapper* aMapper, Red::FileTablesBuilder* aBuilder)>();
 
-constexpr auto WriteExports = Core::RawFunc<
-    /* addr = */ Red::AddressLib::BinarySaver_WriteExports,
-    /* type = */ bool (*)(void* aSaver, Red::IFile* aStream, const Red::SavingContext* aContext,
-                          const Red::StructureMapper* aMapper, Red::FileTablesBuilder* aBuilder,
-                          uint64_t aPosition)>();
-
-constexpr auto WriteBuffers = Core::RawFunc<
-    /* addr = */ Red::AddressLib::BinarySaver_WriteBuffers,
-    /* type = */ bool (*)(void* aSaver, Red::IFile* aStream, const Red::SavingContext* aContext,
-                          const Red::StructureMapper* aMapper, Red::FileTablesBuilder* aBuilder,
-                          uint64_t aPosition)>();
+constexpr auto ProcessBuffer = Core::RawFunc<
+    /* addr = */ Red::AddressLib::BinarySaver_ProcessBuffer,
+    /* type = */ bool (*)(const Red::IFile* aStream, const Red::SavingContext* aContext,
+                          const Red::StructureMapper::BufferInfo* aBuffer, Red::ProcessedBufferInfo* aOutput)>();
 }
 
 namespace Raw::RuntimeTables
@@ -820,13 +858,6 @@ constexpr auto LoadExports = Core::RawFunc<
     /* type = */ void (*)(Red::RuntimeTables* aRuntimeTables, uint64_t a2, Red::IFile& aFile, Red::JobHandle& aJob,
                           Red::LoadingContext& aContext, Red::FileTables& aFileTables, Red::LoadingResult& aResult,
                           Red::AsyncSourceReadBuffer& aReadBuffer)>();
-}
-
-namespace Raw::LoadingContext
-{
-constexpr auto Construct = Core::RawFunc<
-    /* addr = */ Red::AddressLib::LoadingContext_ctor,
-    /* type = */ void (*)(Red::LoadingContext* aContext)>();
 }
 
 namespace Raw::BinaryLoader
@@ -909,8 +940,8 @@ inline SavingContext::SavingContext(const Handle<ISerializable>& aRoot)
 }
 
 inline LoadingContext::LoadingContext()
+    : loader(ResourceLoader::Get())
 {
-    Raw::LoadingContext::Construct(this);
 }
 
 inline LoadingResult::LoadingResult()
@@ -1108,9 +1139,56 @@ inline FileTablesBuilder::FileTablesBuilder(FileTables& aTables, const Structure
     Raw::FileTablesBuilder::Construct(this, &aTables, &aMapper);
 }
 
-inline FileTablesBuilder::~FileTablesBuilder()
+inline uint16_t FileTablesBuilder::AddName(CName aName)
 {
-    Raw::FileTablesBuilder::Destruct(this);
+    auto index = static_cast<int16_t>(tables->names.Size());
+
+    FileTables::Name entry{};
+    entry.offset = MapString(aName.ToString());
+    entry.hash = HashMapHash<CName>{}(aName);
+
+    tables->names.PushBack(entry);
+    nameMap.InsertOrAssign(aName, index);
+
+    return index;
+}
+
+inline uint32_t FileTablesBuilder::AddBuffer(const BufferInfo& aBuffer)
+{
+    FileTables::Buffer entry{};
+
+    if (aBuffer.unk08)
+    {
+        entry.flags |= 0x0001;
+    }
+
+    if (aBuffer.unk09)
+    {
+        entry.flags |= 0x0002;
+    }
+
+    if (aBuffer.unk0A)
+    {
+        entry.flags |= 0x0010;
+    }
+
+    if (aBuffer.unk0B)
+    {
+        entry.flags |= 0x0020;
+    }
+
+    if (aBuffer.unk0C)
+    {
+        entry.flags |= 0x0040;
+    }
+
+    entry.unk04 = aBuffer.unk04;
+    entry.diskSize = aBuffer.unk04;
+    entry.memorySize = aBuffer.unk00;
+
+    tables->buffers.PushBack(entry);
+
+    return tables->buffers.Size();
 }
 
 inline uint32_t FileTablesBuilder::MapString(const StringView& aView)
@@ -1118,9 +1196,15 @@ inline uint32_t FileTablesBuilder::MapString(const StringView& aView)
     return Raw::FileTablesBuilder::MapString(this, &aView);
 }
 
-inline uint32_t FileTablesBuilder::AddBuffer(const BufferInfo& aBuffer)
+inline uint16_t FileTablesBuilder::MapName(CName aName) const
 {
-    return Raw::FileTablesBuilder::AddBuffer(this, &aBuffer);
+    if (!aName)
+    {
+        return 0;
+    }
+
+    auto* index = nameMap.Get(aName);
+    return index ? *index : 0;
 }
 
 inline StructureMapper::StructureMapper()
@@ -1210,6 +1294,366 @@ inline ResourcePath StructureMapper::RelinkPath(ResourcePath aPath) const
     return aPath;
 }
 
+inline SavingMapper::SavingMapper(const StructureMapper& aMapper, FileTablesBuilder& aBuilder)
+    : mapper(&aMapper)
+    , builder(&aBuilder)
+{
+}
+
+inline void SavingMapper::MapName(CName aName, uint16_t& aIndex)
+{
+    aIndex = builder->MapName(aName);
+}
+
+inline void SavingMapper::MapType(IType* aType, uint16_t& aIndex)
+{
+    aIndex = aType ? builder->MapName(aType->GetName()) : 0;
+}
+
+inline void SavingMapper::MapPointer(const Handle<ISerializable>& aHandle, int32_t& aIndex)
+{
+    aIndex = 0;
+
+    if (aHandle)
+    {
+        if (auto* index = mapper->objectMap.Get(aHandle))
+        {
+            aIndex = *index;
+        }
+    }
+}
+
+inline void SavingMapper::MapResourceReference(ResourcePath aPath, uint16_t& aIndex)
+{
+    aIndex = 0;
+
+    if (aPath)
+    {
+        if (auto* index = mapper->importMap.Get(aPath.hash))
+        {
+            aIndex = static_cast<uint16_t>(*index);
+        }
+    }
+}
+
+inline void SavingMapper::MapResourceDeferredReference(ResourcePath aPath, uint16_t& aIndex)
+{
+    MapResourceReference(aPath, aIndex);
+}
+
+inline void SavingMapper::MapBuffer(const MapBufferParam& aParam, uint16_t& aIndex)
+{
+    aIndex = 0;
+
+    auto* buffer = aParam.uncompressed ? aParam.uncompressed->data.instance : nullptr;
+
+    if (buffer && buffer->size)
+    {
+        auto crc32 = CRC32(static_cast<const uint8_t*>(buffer->data), buffer->size, 0);
+
+        if (auto* index = mapper->bufferMap.Get(crc32))
+        {
+            aIndex = static_cast<uint16_t>(*index);
+        }
+    }
+}
+
+inline void SavingMapper::UnmapName(uint16_t, CName&)
+{
+}
+
+inline void SavingMapper::UnmapType(uint16_t, IType*&)
+{
+}
+
+inline void SavingMapper::UnmapPointer(int32_t, Handle<ISerializable>&)
+{
+}
+
+inline void SavingMapper::UnmapResourceReference(uint16_t, ResourcePath&)
+{
+}
+
+inline void SavingMapper::UnmapResourceDeferredReference(uint16_t, ResourcePath&)
+{
+}
+
+inline void SavingMapper::UnmapBuffer(uint16_t, void*, void*)
+{
+}
+
+inline bool SavingMapper::IsRelinking() const
+{
+    return false;
+}
+
+inline ResourcePath SavingMapper::RelinkPath(ResourcePath aPath) const
+{
+    return aPath;
+}
+
+inline ProcessedBufferInfo::~ProcessedBufferInfo()
+{
+    Raw::ProcessedBufferInfo::ResultBuffer::Destruct(&result);
+}
+
+inline void BinarySaver::SetupNames(const StructureMapper& aMapper, FileTablesBuilder& aBuilder)
+{
+    for (uint32_t i = 1; i < aMapper.names.Size(); ++i)
+    {
+        aBuilder.AddName(aMapper.names[i]);
+    }
+}
+
+inline void BinarySaver::SetupImports(const StructureMapper& aMapper, FileTablesBuilder& aBuilder)
+{
+    for (const auto& import : aMapper.imports)
+    {
+        if (!import.hash)
+        {
+            continue;
+        }
+
+        std::string path;
+        if (s_resourcePathResolver)
+        {
+            path = s_resourcePathResolver(import.hash);
+        }
+
+        StringView view{path.data(), static_cast<uint32_t>(path.size())};
+
+        FileTables::Import entry{};
+        entry.offset = aBuilder.MapString(view);
+
+        if (import.isSoft)
+        {
+            entry.flags |= FileTables::SoftImportFlag;
+        }
+
+        aBuilder.tables->imports.PushBack(entry);
+    }
+}
+
+inline void BinarySaver::SetupExports(const StructureMapper& aMapper, FileTablesBuilder& aBuilder)
+{
+    Raw::BinarySaver::SetupExports(&aMapper, &aBuilder);
+}
+
+inline void BinarySaver::SetupBuffers(const StructureMapper& aMapper, FileTablesBuilder& aBuilder)
+{
+    for (const auto& buffer : aMapper.buffers)
+    {
+        FileTablesBuilder::BufferInfo info{};
+        info.unk00 = buffer.info.unk00;
+        info.unk08 = buffer.info.unk0A;
+        info.unk09 = buffer.info.unk0B;
+        info.unk0A = buffer.info.unk0C;
+        info.unk0B = buffer.info.unk0D[0];
+        info.unk0C = buffer.info.unk0D[1];
+
+        aBuilder.AddBuffer(info);
+    }
+}
+
+inline void BinarySaver::SetupInplaceResources(const StructureMapper& aMapper, FileTablesBuilder& aBuilder)
+{
+    for (const auto& resource : aMapper.inplaceResources)
+    {
+        FileTables::InplaceResource entry{};
+        entry.importIndex = resource.importIndex;
+        entry.chunkIndex = resource.chunkIndex;
+
+        aBuilder.tables->inplaceResources.PushBack(entry);
+        aBuilder.tables->imports[resource.importIndex - 1].flags |= FileTables::InplaceImportFlag;
+    }
+}
+
+inline bool BinarySaver::WriteExports(IFile* aStream, const SavingContext& aContext,
+                                      const StructureMapper& aMapper, FileTablesBuilder& aBuilder,
+                                      uint64_t aPosition)
+{
+    SavingMapper savingMapper(aMapper, aBuilder);
+    aStream->mapper = &savingMapper;
+
+    auto& exports = aBuilder.tables->exports;
+
+    for (uint32_t i = 0; i < aMapper.objects.Size(); ++i)
+    {
+        auto object = aMapper.objects[i];
+
+        if (!object)
+        {
+            continue;
+        }
+
+        const auto start = static_cast<uint32_t>(aStream->GetOffset() - aPosition);
+        object->sub_40(reinterpret_cast<BaseStream*>(aStream));
+        const auto end = static_cast<uint32_t>(aStream->GetOffset() - aPosition);
+
+        auto& entry = exports[i];
+        entry.offset = start;
+        entry.size = end - start;
+        entry.crc32 = 0;
+    }
+
+    aStream->mapper = nullptr;
+
+    return true;
+}
+
+inline bool BinarySaver::WriteBuffers(IFile* aStream, const SavingContext& aContext,
+                                      const StructureMapper& aMapper, FileTablesBuilder& aBuilder,
+                                      uint64_t aPosition)
+{
+    for (uint32_t i = 0; i < aMapper.buffers.Size(); ++i)
+    {
+        const auto start = static_cast<uint32_t>(aStream->GetOffset() - aPosition);
+
+        ProcessedBufferInfo processed{};
+
+        if (!Raw::BinarySaver::ProcessBuffer(aStream, &aContext, &aMapper.buffers[i], &processed))
+        {
+            return false;
+        }
+
+        aStream->Serialize(processed.data, processed.size);
+
+        if (static_cast<uint32_t>(aStream->GetOffset() - aPosition) != start + processed.size)
+        {
+            return false;
+        }
+
+        auto& entry = aBuilder.tables->buffers[i];
+        entry.offset = start;
+        entry.diskSize = processed.size;
+        entry.crc32 = processed.crc32;
+    }
+
+    return true;
+}
+
+inline bool BinarySaver::SaveObjects(IFile* aStream, const SavingContext& aContext)
+{
+    StructureMapper mapper;
+    mapper.MapObjects(aContext);
+
+    if (mapper.imports.Size() >= std::numeric_limits<uint16_t>::max() - 2)
+    {
+        return false;
+    }
+
+    if (mapper.names.Size() >= std::numeric_limits<uint16_t>::max() - 2)
+    {
+        return false;
+    }
+
+    FileTables tables;
+    FileTablesBuilder builder(tables, mapper);
+
+    SetupNames(mapper, builder);
+    SetupImports(mapper, builder);
+    SetupExports(mapper, builder);
+    SetupBuffers(mapper, builder);
+    SetupInplaceResources(mapper, builder);
+
+    tables.unk70 = aContext.unk10;
+
+    const auto headerPos = aStream->GetOffset();
+
+    tables.Save(*aStream, headerPos);
+
+    if (!WriteExports(aStream, aContext, mapper, builder, headerPos))
+    {
+        return false;
+    }
+
+    if (!WriteBuffers(aStream, aContext, mapper, builder, headerPos))
+    {
+        return false;
+    }
+
+    const auto endPos = aStream->GetOffset();
+
+    aStream->Seek(static_cast<int64_t>(headerPos));
+    tables.Save(*aStream, headerPos);
+    aStream->Seek(static_cast<int64_t>(endPos));
+
+    return true;
+}
+
+inline void BinarySaver::WriteDeferredDataBuffer(DeferredDataBuffer* aBuffer, IFile* aStream)
+{
+    if (!aBuffer || !aStream || !aStream->IsWriter() || !aStream->IsMapping())
+    {
+        return;
+    }
+
+    BufferHandleRO uncompressed;
+    BufferHandleRO compressed;
+
+    Raw::DeferredDataBuffer::LoadContentDirect(aBuffer, &uncompressed);
+
+    IMapper::MapBufferParam bufferParam;
+    bufferParam.uncompressed = &uncompressed;
+    bufferParam.compressed = &compressed;
+    bufferParam.enableCompression = s_enableCompression;
+
+    uint16_t bufferIndex = 0;
+    aStream->mapper->MapBuffer(bufferParam, bufferIndex);
+
+    aStream->Serialize(&bufferIndex, sizeof(bufferIndex));
+}
+
+inline void BinarySaver::SetResourcePathResolver(ResourcePathResolver aResolver)
+{
+    s_resourcePathResolver = std::move(aResolver);
+}
+
+inline void BinarySaver::EnableCompression()
+{
+    static constexpr auto OodleModuleName = L"oo2ext_7_win64.dll";
+    static constexpr auto SetAllocatorsFuncName = "OodleCore_Plugins_SetAllocators";
+
+    using OodleMallocFunc = void* (*)(uint64_t aSize, uint32_t aAlignment);
+    using OodleFreeFunc = void (*)(void* aMemory);
+    using SetAllocatorsFunc = void (*)(OodleMallocFunc, OodleFreeFunc);
+
+    auto oodleHandle = GetModuleHandleW(OodleModuleName);
+
+    if (!oodleHandle)
+    {
+        return;
+    }
+
+    auto setAllocatorsFunc = reinterpret_cast<SetAllocatorsFunc>(GetProcAddress(oodleHandle, SetAllocatorsFuncName));
+
+    if (!setAllocatorsFunc)
+    {
+        return;
+    }
+
+    Raw::Compression::EnsureOodleInit();
+    setAllocatorsFunc(&OodleMalloc, &OodleFree);
+
+    s_enableCompression = true;
+}
+
+inline bool BinarySaver::IsCompressionEnabled()
+{
+    return s_enableCompression;
+}
+
+inline void* BinarySaver::OodleMalloc(uint64_t aSize, uint32_t aAlignment)
+{
+    auto result = Memory::EngineAllocator::Get()->AllocAligned(aSize, uint32_t(aAlignment));
+    return result.memory;
+}
+
+inline void BinarySaver::OodleFree(void* aMemory)
+{
+    Memory::EngineAllocator::Get()->Free(aMemory);
+}
+
 template<class T>
 inline bool ResourceSerializer::WriteToBuffer(const Handle<T>& aObject, DynArray<uint8_t>& aOutput)
 {
@@ -1221,11 +1665,11 @@ inline bool ResourceSerializer::WriteToBuffer(const Handle<T>& aObject, DynArray
     MemoryFileWriter writer(aOutput);
     SavingContext context(aObject);
 
-    context.compression = s_enableCompression ? 0 : 4;
+    context.compression = BinarySaver::IsCompressionEnabled() ? 0 : 4;
     context.cooking = true;
     writer.flags |= IFile::CookingFlag;
 
-    return SaveObjects(&writer, &context);
+    return BinarySaver::SaveObjects(&writer, context);
 }
 
 template<class T>
@@ -1279,162 +1723,6 @@ inline bool ResourceSerializer::ReadFromFile(Handle<T>& aObject, const std::file
     }
 
     return ReadFromBuffer(aObject, buffer.Data(), static_cast<uint32_t>(buffer.size()));
-}
-
-inline bool ResourceSerializer::SaveObjects(IFile* aStream, const SavingContext* aContext)
-{
-    StructureMapper mapper;
-    mapper.MapObjects(*aContext);
-
-    if (mapper.imports.Size() >= std::numeric_limits<uint16_t>::max() - 2)
-    {
-        return false;
-    }
-
-    if (mapper.names.Size() >= std::numeric_limits<uint16_t>::max() - 2)
-    {
-        return false;
-    }
-
-    FileTables tables;
-    FileTablesBuilder builder(tables, mapper);
-
-    Raw::BinarySaver::SetupNames(&mapper, &builder);
-
-    for (const auto& import : mapper.imports)
-    {
-        if (!import.hash)
-        {
-            continue;
-        }
-
-        std::string path;
-        if (s_resourcePathResolver)
-        {
-            path = s_resourcePathResolver(import.hash);
-        }
-
-        StringView view{path.data(), static_cast<uint32_t>(path.size())};
-
-        FileTables::Import entry{};
-        entry.offset = builder.MapString(view);
-
-        if (import.isSoft)
-        {
-            entry.flags |= FileTables::SoftImportFlag;
-        }
-
-        tables.imports.PushBack(entry);
-    }
-
-    Raw::BinarySaver::SetupExports(&mapper, &builder);
-
-    for (const auto& buffer : mapper.buffers)
-    {
-        builder.AddBuffer(buffer.info);
-    }
-
-    for (const auto& resource : mapper.inplaceResources)
-    {
-        FileTables::InplaceResource entry{};
-        entry.importIndex = resource.importIndex;
-        entry.chunkIndex = resource.chunkIndex;
-
-        tables.inplaceResources.PushBack(entry);
-        tables.imports[resource.importIndex - 1].flags |= FileTables::InplaceImportFlag;
-    }
-
-    tables.unk70 = aContext->unk10;
-
-    const auto headerPos = aStream->GetOffset();
-
-    tables.Save(*aStream, headerPos);
-
-    if (!Raw::BinarySaver::WriteExports(nullptr, aStream, aContext, &mapper, &builder, headerPos))
-    {
-        return false;
-    }
-
-    if (!Raw::BinarySaver::WriteBuffers(nullptr, aStream, aContext, &mapper, &builder, headerPos))
-    {
-        return false;
-    }
-
-    const auto endPos = aStream->GetOffset();
-
-    aStream->Seek(static_cast<int64_t>(headerPos));
-    tables.Save(*aStream, headerPos);
-    aStream->Seek(static_cast<int64_t>(endPos));
-
-    return true;
-}
-
-inline void ResourceSerializer::WriteDeferredDataBuffer(DeferredDataBuffer* aBuffer, IFile* aStream)
-{
-    if (!aBuffer || !aStream || !aStream->IsWriter() || !aStream->IsMapping())
-    {
-        return;
-    }
-
-    BufferHandleRO uncompressed;
-    BufferHandleRO compressed;
-
-    Raw::DeferredDataBuffer::LoadContentDirect(aBuffer, &uncompressed);
-
-    IMapper::MapBufferParam bufferParam;
-    bufferParam.uncompressed = &uncompressed;
-    bufferParam.compressed = &compressed;
-    bufferParam.enableCompression = s_enableCompression;
-
-    uint16_t bufferIndex = 0;
-    aStream->mapper->MapBuffer(bufferParam, bufferIndex);
-
-    aStream->Serialize(&bufferIndex, sizeof(bufferIndex));
-}
-
-inline void ResourceSerializer::SetResourcePathResolver(ResourcePathResolver aResolver)
-{
-    s_resourcePathResolver = std::move(aResolver);
-}
-
-inline void ResourceSerializer::EnableCompression()
-{
-    static constexpr auto OodleModuleName = L"oo2ext_7_win64.dll";
-    static constexpr auto SetAllocatorsFuncName = "OodleCore_Plugins_SetAllocators";
-
-    using OodleMallocFunc = void* (*)(uint64_t aSize, uint32_t aAlignment);
-    using OodleFreeFunc = void (*)(void* aMemory);
-    using SetAllocatorsFunc = void (*)(OodleMallocFunc, OodleFreeFunc);
-
-    auto oodleHandle = GetModuleHandleW(OodleModuleName);
-
-    if (!oodleHandle)
-    {
-        return;
-    }
-
-    auto setAllocatorsFunc = reinterpret_cast<SetAllocatorsFunc>(GetProcAddress(oodleHandle, SetAllocatorsFuncName));
-
-    if (!setAllocatorsFunc)
-    {
-        return;
-    }
-
-    Raw::Compression::EnsureOodleInit();
-    setAllocatorsFunc(&OodleMalloc, &OodleFree);
-
-    s_enableCompression = true;
-}
-
-inline void* ResourceSerializer::OodleMalloc(uint64_t aSize, uint32_t aAlignment)
-{
-    auto result = Memory::EngineAllocator::Get()->AllocAligned(aSize, uint32_t(aAlignment));
-    return result.memory;
-}
-
-inline void ResourceSerializer::OodleFree(void* aMemory)
-{
-    Memory::EngineAllocator::Get()->Free(aMemory);
 }
 
 template<class T>

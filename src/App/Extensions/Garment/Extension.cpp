@@ -241,10 +241,10 @@ Red::TemplateAppearance* App::GarmentExtension::OnResolveAppearance(Red::EntityT
 }
 
 void App::GarmentExtension::OnResolveDefinition(Red::AppearanceResource* aResource,
-                                                Red::Handle<Red::AppearanceDefinition>* aDefinition,
-                                                Red::CName aSelector, uint32_t a4, uint8_t a5)
+                                                Red::Handle<Red::AppearanceDefinition>& aOut, Red::CName aSelector,
+                                                uint32_t a4, bool a5)
 {
-    if (!*aDefinition)
+    if (!aOut)
     {
         auto selector = s_dynamicAppearance->ParseAppearance(aSelector);
         if (selector.isDynamic)
@@ -253,34 +253,31 @@ void App::GarmentExtension::OnResolveDefinition(Red::AppearanceResource* aResour
             {
                 if (const auto entityState = s_stateManager->GetEntityState(selector.context))
                 {
-                    entityState->SelectDynamicAppearance(selector, aResource, *aDefinition);
+                    entityState->SelectDynamicAppearance(selector, aResource, aOut);
                 }
             }
             else
             {
                 if (const auto entityState = s_stateManager->GetFirstEntityState())
                 {
-                    entityState->SelectDynamicAppearance(selector, aResource, *aDefinition);
+                    entityState->SelectDynamicAppearance(selector, aResource, aOut);
                 }
             }
         }
         else
         {
-            CustomizationExtension::FixCustomizationAppearance(aResource, aDefinition, aSelector);
+            CustomizationExtension::FixCustomizationAppearance(aResource, &aOut, aSelector);
         }
     }
 
-    if (auto definition = aDefinition->instance)
+    if (aOut && !aOut->partsValues.IsEmpty())
     {
-        if (!definition->partsValues.IsEmpty())
+        auto depot = Red::ResourceDepot::Get();
+        for (auto i = static_cast<int32_t>(aOut->partsValues.Size() - 1); i >= 0; --i)
         {
-            auto depot = Red::ResourceDepot::Get();
-            for (auto i = static_cast<int32_t>(definition->partsValues.Size() - 1); i >= 0; --i)
+            if (!depot->ResourceExists(aOut->partsValues[i].resource.path))
             {
-                if (!depot->ResourceExists(definition->partsValues[i].resource.path))
-                {
-                    definition->partsValues.RemoveAt(i);
-                }
+                aOut->partsValues.RemoveAt(i);
             }
         }
     }
@@ -429,8 +426,8 @@ void App::GarmentExtension::OnGetVisualTags(Red::AppearanceNameVisualTagsPreset*
     }
 
     Red::Handle<Red::AppearanceDefinition> appearanceDefinition;
-    Raw::AppearanceResource::FindAppearance(appearanceResource, &appearanceDefinition, entityAppearance->appearanceName, 0, 0);
-    OnResolveDefinition(appearanceResource, &appearanceDefinition, entityAppearance->appearanceName, 0, 0);
+    Raw::AppearanceResource::FindAppearance(appearanceResource, appearanceDefinition, entityAppearance->appearanceName, 0, false);
+    OnResolveDefinition(appearanceResource, appearanceDefinition, entityAppearance->appearanceName, 0, false);
 
     if (!appearanceDefinition)
     {

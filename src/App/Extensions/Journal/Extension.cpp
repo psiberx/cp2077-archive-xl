@@ -581,7 +581,7 @@ void App::JournalExtension::ReloadJournal()
 
     Red::JobHandle job{};
     Raw::JournalManager::LoadJournal(manager, job);
-    Raw::JobHandle::Wait(job);
+    Red::WaitForJob(job);
 
     if (questHash)
     {

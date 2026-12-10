@@ -22,11 +22,11 @@ void App::SerializationService::OnBootstrap()
     {
         s_instance->m_initialized = true;
 
-        HookBefore<Raw::DeferredDataBuffer::Serialize>(&Red::ResourceSerializer::WriteDeferredDataBuffer).OrThrow();
-
-        Red::ResourceSerializer::EnableCompression();
-        Red::ResourceSerializer::SetResourcePathResolver([](uint64_t aPathHash) -> std::string {
+        Red::BinarySaver::EnableCompression();
+        Red::BinarySaver::SetResourcePathResolver([](uint64_t aPathHash) -> std::string {
             return s_pathRegistry->ResolvePath(aPathHash);
         });
+
+        HookBefore<Raw::DeferredDataBuffer::Serialize>(&Red::BinarySaver::WriteDeferredDataBuffer).OrThrow();
     }
 }

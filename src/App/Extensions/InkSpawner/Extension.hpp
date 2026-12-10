@@ -1,8 +1,7 @@
 #pragma once
 
 #include "App/Extensions/ExtensionBase.hpp"
-#include "Red/InkLibrary.hpp"
-#include "Red/InkSpawner.hpp"
+#include "Red/Shared/InkSpawner.hpp"
 
 namespace App
 {
@@ -22,7 +21,7 @@ private:
     static bool OnAsyncSpawnLocal(Red::inkWidgetLibraryResource* aLibrary, Red::InkSpawningInfo& aSpawningInfo,
                                   Red::CName aItemName, bool aFlag);
     static bool OnAsyncSpawnExternal(Red::inkWidgetLibraryResource* aLibrary, Red::InkSpawningInfo& aSpawningInfo,
-                                     Red::ResourcePath aExternalPath, Red::CName aItemName, bool aFlag);
+                                     Red::ResourcePath aExternalPath, Red::CName aItemName);
     static void* OnFindExternalLibrary(Red::inkWidgetLibraryResource* aLibrary,
                                        Red::Handle<Red::inkWidgetLibraryResource>& aOut,
                                        Red::ResourcePath aExternalPath);

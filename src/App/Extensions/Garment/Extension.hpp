@@ -32,9 +32,8 @@ private:
     static void OnLoadAppearanceResource(Red::ItemFactoryRequest* aRequest);
     static void OnChangeAppearanceResource(Red::ItemFactoryAppearanceChangeRequest* aRequest);
     static Red::TemplateAppearance* OnResolveAppearance(Red::EntityTemplate* aTemplate, Red::CName aSelector);
-    static void OnResolveDefinition(Red::AppearanceResource* aResource,
-                                    Red::Handle<Red::AppearanceDefinition>* aDefinition,
-                                    Red::CName aAppearanceSelector, uint32_t a4, uint8_t a5);
+    static void OnResolveDefinition(Red::AppearanceResource* aResource, Red::Handle<Red::AppearanceDefinition>& aOut,
+                                    Red::CName aSelector, uint32_t a4, bool a5);
     static void* OnResolveSuffixes(Red::CString& aResult,
                                    Red::Handle<Red::GameObject>& aOwner,
                                    Red::Handle<Red::GameObject>& aOwnerOverride,

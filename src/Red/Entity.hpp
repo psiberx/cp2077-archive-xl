@@ -75,10 +75,10 @@ constexpr auto Initialize = Core::RawFunc<
     /* addr = */ Red::AddressLib::Entity_Initialize,
     /* type = */ void (*)(Red::Entity* aEntity, uintptr_t, Red::EntityInitializeRequest* aRequest)>();
 
-constexpr auto RequestComponents = Core::RawFunc<
-    /* addr = */ Red::AddressLib::Entity_RequestComponents,
-    /* type = */ void (*)(Red::Entity* aEntity, uintptr_t a2,
-                          Red::DynArray<Red::Handle<Red::IComponent>>* aComponents)>();
+// constexpr auto RequestComponents = Core::RawFunc<
+//     /* addr = */ Red::AddressLib::Entity_RequestComponents,
+//     /* type = */ void (*)(Red::Entity* aEntity, uintptr_t a2,
+//                           Red::DynArray<Red::Handle<Red::IComponent>>* aComponents)>();
 
 constexpr auto Uninitialize = Core::RawFunc<
     /* addr = */ Red::AddressLib::Entity_Uninitialize,

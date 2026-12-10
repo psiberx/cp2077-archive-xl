@@ -18,7 +18,6 @@
 #include "Red/ExtensionService.hpp"
 #include "Red/GameApplication.hpp"
 #include "Red/GameEngine.hpp"
-#include "Red/ResourceLoader.hpp"
 #include "Red/TweakDB.hpp"
 
 App::ExtensionService::ExtensionService(std::filesystem::path aBundleDir)
@@ -45,7 +44,7 @@ void App::ExtensionService::OnBootstrap()
     m_loader->Add<PuppetStateExtension>();
     m_loader->Add<QuestPhaseExtension>();
     m_loader->Add<WorldStreamingExtension>();
-    // m_loader->Add<InkSpawnerExtension>();
+    m_loader->Add<InkSpawnerExtension>();
 
     HookOnceAfter<Raw::GameApplication::InitResourceDepot>([&]() {
         m_loader->Configure();
@@ -80,15 +79,15 @@ void App::ExtensionService::Configure()
 {
     std::unique_lock _(m_reloadMutex);
 
-    if (!IsHooked<Raw::ResourceLoader::OnUpdate>())
+    if (!IsHooked<Raw::CBaseEngine::ProcessMainLoopFrame>())
     {
-        HookAfter<Raw::ResourceLoader::OnUpdate>([&]() {
+        HookAfter<Raw::CBaseEngine::ProcessMainLoopFrame>([&]() {
             std::unique_lock _(m_reloadMutex);
 
             m_loader->Configure();
             m_loader->Reload();
 
-            Unhook<Raw::ResourceLoader::OnUpdate>();
+            Unhook<Raw::CBaseEngine::ProcessMainLoopFrame>();
         });
     }
 }
