@@ -9,7 +9,7 @@ class RawBase
 public:
     constexpr RawBase() = default;
 
-    inline static uintptr_t GetImageBase()
+    static uintptr_t GetImageBase()
     {
         static const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
         return base;
@@ -35,27 +35,27 @@ public:
         return GetPtr() != nullptr;
     }
 
-    [[nodiscard]] inline operator Callable() const
+    [[nodiscard]] operator Callable() const
     {
         return GetPtr();
     }
 
-    [[nodiscard]] inline Callable operator~() const
+    [[nodiscard]] Callable operator~() const
     {
         return GetOriginalPtr();
     }
 
-    [[nodiscard]] inline Callable GetPtr() const noexcept
+    [[nodiscard]] Callable GetPtr() const noexcept
     {
         return reinterpret_cast<Callable>(GetAddress());
     }
 
-    [[nodiscard]] inline Callable GetOriginalPtr() const noexcept
+    [[nodiscard]] Callable GetOriginalPtr() const noexcept
     {
         return reinterpret_cast<Callable>(GetOriginalAddress());
     }
 
-    inline static uintptr_t GetAddress() noexcept
+    static uintptr_t GetAddress() noexcept
     {
         if (!original)
         {
@@ -65,7 +65,7 @@ public:
         return address;
     }
 
-    inline static uintptr_t GetOriginalAddress() noexcept
+    static uintptr_t GetOriginalAddress() noexcept
     {
         if (!original)
         {
@@ -75,7 +75,7 @@ public:
         return original;
     }
 
-    inline static void ResetAddress() noexcept
+    static void ResetAddress() noexcept
     {
         static_assert(std::is_integral_v<decltype(target)>, "Unsupported address type");
 
@@ -91,7 +91,7 @@ public:
         address = original;
     }
 
-    inline static void SetAddress(uintptr_t aAddress) noexcept
+    static void SetAddress(uintptr_t aAddress) noexcept
     {
         if (!original)
         {
@@ -101,19 +101,19 @@ public:
         address = aAddress;
     }
 
-    inline static auto Invoke(Args... aArgs)
+    static auto Invoke(Args... aArgs)
     {
         return reinterpret_cast<Callable>(GetAddress())(std::forward<Args>(aArgs)...);
     }
 
-    inline static auto InvokeOriginal(Args... aArgs)
+    static auto InvokeOriginal(Args... aArgs)
     {
         return reinterpret_cast<Callable>(GetOriginalAddress())(std::forward<Args>(aArgs)...);
     }
 
 private:
-    inline static uintptr_t address = 0;
-    inline static uintptr_t original = 0;
+    static inline uintptr_t address = 0;
+    static inline uintptr_t original = 0;
 };
 
 template<auto A, typename C, typename R, typename... Args>
@@ -170,7 +170,7 @@ public:
         return GetPtr() != nullptr;
     }
 
-    [[nodiscard]] inline operator Type&() const
+    [[nodiscard]] operator Type&() const
     {
         if constexpr (indirect)
         {
@@ -182,7 +182,7 @@ public:
         }
     }
 
-    [[nodiscard]] inline operator Type*() const
+    [[nodiscard]] operator Type*() const
     {
         if constexpr (indirect)
         {
@@ -194,7 +194,7 @@ public:
         }
     }
 
-    [[nodiscard]] inline Type* operator->() const
+    [[nodiscard]] Type* operator->() const
     {
         if constexpr (indirect)
         {
@@ -206,7 +206,7 @@ public:
         }
     }
 
-    [[nodiscard]] inline T& operator[](size_t aIndex) const
+    [[nodiscard]] T& operator[](size_t aIndex) const
     {
         return GetPtr()[aIndex];
     }
@@ -217,17 +217,17 @@ public:
         return *this;
     }
 
-    [[nodiscard]] inline T* GetPtr() const noexcept
+    [[nodiscard]] T* GetPtr() const noexcept
     {
         return reinterpret_cast<T*>(GetAddress());
     }
 
-    [[nodiscard]] inline T& GetRef() const noexcept
+    [[nodiscard]] T& GetRef() const noexcept
     {
         return *reinterpret_cast<T*>(GetAddress());
     }
 
-    inline static uintptr_t GetAddress() noexcept
+    static uintptr_t GetAddress() noexcept
     {
         static_assert(std::is_integral_v<decltype(target)>, "Unsupported address type");
 
@@ -243,14 +243,19 @@ public:
         }
     }
 
-    inline static T* Get()
+    static T* Get()
     {
         return reinterpret_cast<T*>(GetAddress());
     }
 
-    inline static T& Ref()
+    static T& Ref()
     {
         return *reinterpret_cast<T*>(GetAddress());
+    }
+
+    static void Set(const Type& aValue)
+    {
+        Ref() = aValue;
     }
 };
 
@@ -274,7 +279,7 @@ public:
     {
     }
 
-    [[nodiscard]] inline operator bool() const
+    [[nodiscard]] operator bool() const
     {
         if constexpr (std::is_same_v<ValueType, bool>)
         {
@@ -286,17 +291,17 @@ public:
         }
     }
 
-    [[nodiscard]] inline operator ValueType&() const
+    [[nodiscard]] operator ValueType&() const
     {
         return *GetValuePtr();
     }
 
-    [[nodiscard]] inline operator ValueType*() const
+    [[nodiscard]] operator ValueType*() const
     {
         return GetValuePtr();
     }
 
-    [[nodiscard]] inline ValueType* operator->() const
+    [[nodiscard]] ValueType* operator->() const
     {
         return GetValuePtr();
     }
@@ -313,12 +318,12 @@ public:
         return *this;
     }
 
-    [[nodiscard]] inline Type* GetPtr() const noexcept
+    [[nodiscard]] Type* GetPtr() const noexcept
     {
         return reinterpret_cast<Type*>(GetAddress());
     }
 
-    [[nodiscard]] inline ValueType* GetValuePtr() const noexcept
+    [[nodiscard]] ValueType* GetValuePtr() const noexcept
     {
         if constexpr (indirect)
         {
@@ -330,47 +335,47 @@ public:
         }
     }
 
-    [[nodiscard]] inline uintptr_t GetAddress() const noexcept
+    [[nodiscard]] uintptr_t GetAddress() const noexcept
     {
         return address;
     }
 
-    inline static Type* Ptr(const void* aBase)
+    static Type* Ptr(const void* aBase)
     {
         return OffsetPtr(aBase).GetPtr();
     }
 
-    inline static Type& Ref(const void* aBase)
+    static Type& Ref(const void* aBase)
     {
         return *OffsetPtr(aBase).GetPtr();
     }
 
-    inline static uintptr_t Addr(const void* aBase)
+    static uintptr_t Addr(const void* aBase)
     {
         return reinterpret_cast<uintptr_t>(OffsetPtr(aBase).GetPtr());
     }
 
-    inline static void Set(const void* aBase, const Type& aValue)
+    static void Set(const void* aBase, const Type& aValue)
     {
         *OffsetPtr(aBase).GetPtr() = aValue;
     }
 
-    inline static ValueType* ValuePtr(const void* aBase)
+    static ValueType* ValuePtr(const void* aBase)
     {
         return OffsetPtr(aBase).GetValuePtr();
     }
 
-    inline static ValueType& ValueRef(const void* aBase)
+    static ValueType& ValueRef(const void* aBase)
     {
         return *OffsetPtr(aBase).GetValuePtr();
     }
 
-    inline static uintptr_t ValueAddr(const void* aBase)
+    static uintptr_t ValueAddr(const void* aBase)
     {
         return reinterpret_cast<uintptr_t>(OffsetPtr(aBase).GetValuePtr());
     }
 
-    inline static void SetValue(const void* aBase, const ValueType& aValue)
+    static void SetValue(const void* aBase, const ValueType& aValue)
     {
         *OffsetPtr(aBase).GetValuePtr() = aValue;
     }

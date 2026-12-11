@@ -612,6 +612,13 @@ RED4EXT_ASSERT_OFFSET(BinaryLoaderAsyncContext, loadingContext, 0x1D0);
 RED4EXT_ASSERT_OFFSET(BinaryLoaderAsyncContext, result, 0x230);
 RED4EXT_ASSERT_OFFSET(BinaryLoaderAsyncContext, token, 0x258);
 
+struct BinaryLoaderJobPayload
+{
+    BinaryLoaderAsyncContext* context;
+};
+
+using BinaryLoaderJobHandler = void (*)(BinaryLoaderJobPayload* aPayload, const JobGroup& aJobGroup);
+
 struct ProcessedBufferInfo
 {
     ~ProcessedBufferInfo();
@@ -743,17 +750,13 @@ constexpr auto Destruct = Core::RawFunc<
     /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_dtor,
     /* type = */ void (*)(Red::BinaryLoaderAsyncContext* aContext)>();
 
-// constexpr auto SchedulePostLoadJobs = Core::RawFunc<
-//     /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_SchedulePostLoadJobs,
-//     /* type = */ void (*)(uint64_t a1, uint8_t a2, uint64_t a3, uint64_t a4, Red::BinaryLoaderAsyncContext** aCaptures)>();
-//
-// constexpr auto ScheduleFinalizeJobs = Core::RawFunc<
-//     /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_ScheduleFinalizeJobs,
-//     /* type = */ void (*)(uint64_t a1, uint8_t a2, uint64_t a3, uint64_t a4, Red::BinaryLoaderAsyncContext** aCaptures)>();
-
 constexpr auto ExecutePostLoad = Core::RawFunc<
     /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_ExecutePostLoad,
     /* type = */ bool (*)(Red::BinaryLoaderAsyncContext* aContext)>();
+
+constexpr auto WaitForPostLoadJob = Core::RawFunc<
+    /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_WaitForPostLoadJob,
+    /* type = */ void (*)(Red::BinaryLoaderJobPayload* aJobPayload, const Red::JobGroup& aJobGroup)>();
 
 constexpr auto NotifyFinished = Core::RawFunc<
     /* addr = */ Red::AddressLib::BinaryLoaderAsyncContext_NotifyFinished,

@@ -2,7 +2,7 @@
 #include "App/Extensions/Customization/Extension.hpp"
 #include "App/Shared/ResourcePathRegistry.hpp"
 #include "Core/Facades/Container.hpp"
-#include "Red/Entity.hpp"
+#include "Red/Shared/Entity.hpp"
 #include "Red/TweakDB.hpp"
 
 namespace
@@ -51,7 +51,7 @@ bool App::GarmentExtension::Load()
     HookBefore<Raw::AppearanceChanger::RegisterPart>(&OnRegisterPart).OrThrow();
     //Hook<Raw::AppearanceChanger::GetBaseMeshOffset>(&OnGetBaseMeshOffset).OrThrow();
     HookBefore<Raw::AppearanceChanger::ComputePlayerGarment>(&OnComputeGarment).OrThrow();
-    HookBefore<Raw::Entity::ReassembleAppearance>(&OnReassembleAppearance).OrThrow();
+    HookBefore<Raw::Entity::Reassemble>(&OnReassembleAppearance).OrThrow();
 
     s_emptyAppearance = Core::MakeUnique<Red::TemplateAppearance>();
     s_emptyAppearance->name = EmptyAppearanceName;
@@ -85,7 +85,7 @@ bool App::GarmentExtension::Unload()
     Unhook<Raw::AppearanceChanger::RegisterPart>();
     // Unhook<Raw::AppearanceChanger::GetBaseMeshOffset>();
     Unhook<Raw::AppearanceChanger::ComputePlayerGarment>();
-    Unhook<Raw::Entity::ReassembleAppearance>();
+    Unhook<Raw::Entity::Reassemble>();
 
     s_dynamicAppearance.reset();
     s_stateManager.reset();
@@ -651,8 +651,10 @@ void App::GarmentExtension::OnComputeGarment(uintptr_t, Red::Handle<Red::Entity>
     }
 }
 
-void App::GarmentExtension::OnReassembleAppearance(Red::Entity* aEntity, uintptr_t, uintptr_t, uintptr_t, uintptr_t,
-                                                   uintptr_t)
+void App::GarmentExtension::OnReassembleAppearance(Red::Entity* aEntity, uintptr_t a2, Red::CName aNewAppearance,
+                                                   uint64_t a4,
+                                                   Red::DynArray<Red::Handle<Red::IComponent>>& aNewComponents,
+                                                   Red::Handle<Red::ent::EntityParametersStorage>& aEntityParams)
 {
     if (const auto entityState = s_stateManager->FindEntityState(aEntity))
     {

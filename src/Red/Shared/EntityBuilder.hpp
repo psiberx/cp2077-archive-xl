@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Red/Entity.hpp"
+#include "Red/Shared/Entity.hpp"
 
 namespace Red
 {

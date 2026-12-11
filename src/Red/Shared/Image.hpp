@@ -60,6 +60,7 @@ constexpr auto Load = Core::RawFunc<
 
 namespace Raw::DynamicTexture
 {
+using Lock = Core::OffsetPtr<0x5B, Red::SharedSpinLock>;
 using Setup = Core::OffsetPtr<0x60, Red::STextureGroupSetup>;
 
 constexpr auto RecreateRenderResource = Core::RawFunc<
@@ -123,7 +124,10 @@ inline Handle<DynamicTexture> CreateDynamicTextureFromPNG(const CString& aPath)
     auto* setup = Raw::DynamicTexture::Setup::Ptr(texture);
     setup->group = GpuWrapApi::eTextureGroup::TEXG_Generic_Color;
 
-    Raw::DynamicTexture::RecreateRenderResource(texture);
+    {
+        std::scoped_lock _(Raw::DynamicTexture::Lock::Ref(texture));
+        Raw::DynamicTexture::RecreateRenderResource(texture);
+    }
 
     return texture;
 }

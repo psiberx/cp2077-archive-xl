@@ -72,6 +72,20 @@ RED4EXT_ASSERT_OFFSET(PackageBuilderParameter, bufferSize, 0x8);
 RED4EXT_ASSERT_OFFSET(PackageBuilderParameter, skipResourcePathStrings, 0xC);
 RED4EXT_ASSERT_OFFSET(PackageBuilderParameter, useArrayDiffSerializer, 0xD);
 
+struct PackageTable
+{
+    DynArray<void*> resources;             // 00
+    DynArray<CName> names;                 // 10
+    HashMap<CName, uint32_t> nameMap;      // 20
+    DynArray<int32_t> rootObjectMap;       // 50
+    DynArray<void*> objects;               // 60
+    HashMap<uint64_t, uint32_t> objectMap; // 70
+    DynArray<int32_t> unkA0;               // A0
+    DynArray<StringView> strings;          // B0
+};
+RED4EXT_ASSERT_SIZE(PackageTable, 0xC0);
+RED4EXT_ASSERT_OFFSET(PackageTable, rootObjectMap, 0x50);
+
 struct PackageBuilder
 {
     using AllocatorType = Memory::EngineAllocator;
@@ -93,17 +107,17 @@ struct PackageBuilder
     CompiledPackage BuildPackage(const PackageLayoutSaver& aSaver, uint32_t aBufferSize = 0x1000);
     CompiledPackage BuildPackage(uint32_t aBufferSize = 0x1000);
 
-    void* table;                 // 00 - UniquePtr<PackageTable>
-    void* writer;                // 08 - UniquePtr<PackageWriter>
-    void* tocBuilder;            // 10 - UniquePtr<PackageTableOfContentBuilder>
-    void* stream;                // 18 - UniquePtr<PackageWriteStream>
-    void* serializers;           // 20 - UniquePtr<PackageTypeSerializerDictionary>
-    void* errorReporter;         // 28 - UniquePtr<PackageErrorReporter>
-    void* unk30;                 // 30 - PackageBuilderParameter::unk10
-    DynArray<int16_t> unk38;     // 38
-    ECookingPlatform platform;   // 48
-    uint8_t unk49;               // 49 - PackageBuilderParameter::unk0C
-    uint8_t pad4A[0x50 - 0x4A];  // 4A
+    PackageTable* table;        // 00 - UniquePtr<PackageTable>
+    void* writer;               // 08 - UniquePtr<PackageWriter>
+    void* tocBuilder;           // 10 - UniquePtr<PackageTableOfContentBuilder>
+    void* stream;               // 18 - UniquePtr<PackageWriteStream>
+    void* serializers;          // 20 - UniquePtr<PackageTypeSerializerDictionary>
+    void* errorReporter;        // 28 - UniquePtr<PackageErrorReporter>
+    void* unk30;                // 30 - PackageBuilderParameter::unk10
+    DynArray<int16_t> unk38;    // 38
+    ECookingPlatform platform;  // 48
+    uint8_t unk49;              // 49 - PackageBuilderParameter::unk0C
+    uint8_t pad4A[0x50 - 0x4A]; // 4A
 };
 RED4EXT_ASSERT_SIZE(PackageBuilder, 0x50);
 RED4EXT_ASSERT_OFFSET(PackageBuilder, tocBuilder, 0x10);
@@ -111,13 +125,6 @@ RED4EXT_ASSERT_OFFSET(PackageBuilder, stream, 0x18);
 RED4EXT_ASSERT_OFFSET(PackageBuilder, unk38, 0x38);
 RED4EXT_ASSERT_OFFSET(PackageBuilder, platform, 0x48);
 RED4EXT_ASSERT_OFFSET(PackageBuilder, unk49, 0x49);
-}
-
-namespace Raw::PackageStream
-{
-constexpr auto StreamWrite = Core::RawFunc<
-    /* addr = */ Red::AddressLib::PackageStream_Write,
-    /* type = */ uint64_t (*)(Red::PackageStream* aStream, void* aData, uint64_t aSize)>();
 }
 
 namespace Raw::PackageLayoutSaver
@@ -146,10 +153,6 @@ constexpr auto AppendPackage = Core::RawFunc<
     /* addr = */ Red::AddressLib::PackageBuilder_AppendPackage,
     /* type = */ void (*)(Red::PackageBuilder* aBuilder, const Red::Package& aPackage)>();
 
-constexpr auto WriteObject = Core::RawFunc<
-    /* addr = */ Red::AddressLib::PackageBuilder_WriteObject,
-    /* type = */ uint32_t (*)(Red::PackageBuilder* aBuilder, Red::ISerializable* aObject)>();
-
 constexpr auto WriteObjectWithDefault = Core::RawFunc<
     /* addr = */ Red::AddressLib::PackageBuilder_WriteObjectWithDefault,
     /* type = */ uint32_t (*)(Red::PackageBuilder* aBuilder, Red::ISerializable* aObject, void* aDefault)>();
@@ -158,10 +161,6 @@ constexpr auto OverrideObject = Core::RawFunc<
     /* addr = */ Red::AddressLib::PackageBuilder_OverrideObject,
     /* type = */ void (*)(Red::PackageBuilder* aBuilder, uint32_t aIndex, Red::ISerializable* aObject,
                           void* aDefault)>();
-
-constexpr auto ReadRootObject = Core::RawFunc<
-    /* addr = */ Red::AddressLib::PackageBuilder_ReadRootObject,
-    /* type = */ void (*)(Red::PackageBuilder* aBuilder, Red::Handle<Red::ISerializable>& aOut, uint32_t aIndex)>();
 
 constexpr auto ReadObject = Core::RawFunc<
     /* addr = */ Red::AddressLib::PackageBuilder_ReadObject,
@@ -251,7 +250,7 @@ inline void PackageBuilder::AppendPackage(const Package& aPackage)
 
 inline uint32_t PackageBuilder::WriteObject(ISerializable* aObject)
 {
-    return Raw::PackageBuilder::WriteObject(this, aObject);
+    return WriteObject(aObject, aObject->GetType()->GetDefaultObject());
 }
 
 inline uint32_t PackageBuilder::WriteObject(ISerializable* aObject, void* aDefault)
@@ -266,9 +265,7 @@ inline void PackageBuilder::OverrideObject(uint32_t aIndex, ISerializable* aObje
 
 inline Handle<ISerializable> PackageBuilder::ReadRootObject(uint32_t aIndex)
 {
-    Handle<ISerializable> result;
-    Raw::PackageBuilder::ReadRootObject(this, result, aIndex);
-    return result;
+    return ReadObject(table->rootObjectMap[aIndex]);
 }
 
 inline Handle<ISerializable> PackageBuilder::ReadObject(uint32_t aIndex)

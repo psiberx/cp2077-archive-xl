@@ -1,6 +1,7 @@
 #include "Extension.hpp"
 #include "Red/GameEngine.hpp"
 #include "Red/Shared/InkLibrary.hpp"
+#include "Red/Shared/InkSystem.hpp"
 
 namespace
 {
@@ -36,6 +37,8 @@ bool App::InkSpawnerExtension::Load()
         Hook<Raw::InkWidgetLibrary::AsyncSpawnFromExternal>(&OnAsyncSpawnExternal).OrThrow();
         Hook<Raw::InkWidgetLibrary::FindExternalLibrary>(&OnFindExternalLibrary).OrThrow();
         HookBefore<Raw::InkSpawner::FinishAsyncSpawn>(&OnFinishAsyncSpawn).OrThrow();
+
+        Raw::inkSystem::ControllerInjection::Set(false);
     });
 
     return true;

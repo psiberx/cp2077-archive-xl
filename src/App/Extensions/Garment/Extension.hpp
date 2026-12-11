@@ -65,7 +65,9 @@ private:
     //                                    Red::Handle<Red::EntityTemplate>& aTemplate);
     static void OnComputeGarment(uintptr_t, Red::Handle<Red::Entity>&, Red::DynArray<int32_t>&,
                                  Red::SharedPtr<Red::GarmentProcessingContext>&, uintptr_t, uintptr_t, uintptr_t, bool);
-    static void OnReassembleAppearance(Red::Entity*, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t);
+    static void OnReassembleAppearance(Red::Entity* aEntity, uintptr_t a2, Red::CName aNewAppearance, uint64_t a4,
+                                       Red::DynArray<Red::Handle<Red::IComponent>>& aNewComponents,
+                                       Red::Handle<Red::ent::EntityParametersStorage>& aEntityParams);
     static void OnGameDetach();
 
     static void RegisterOffsetOverrides(const Core::SharedPtr<EntityState>& aEntityState, uint64_t aHash,

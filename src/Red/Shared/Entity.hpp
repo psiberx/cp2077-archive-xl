@@ -2,18 +2,6 @@
 
 namespace Red
 {
-enum class EntityStatus : uint8_t
-{
-    Undefined = 0,
-    Initializing = 1,
-    Detached = 2,
-    Attaching = 3,
-    Attached = 4,
-    Detaching = 5,
-    Uninitializing = 6,
-    Uninitialized = 7,
-};
-
 struct EntityInitializeRequest
 {
     WorldTransform transform;                                     // 00
@@ -47,15 +35,15 @@ RED4EXT_ASSERT_OFFSET(EntityInitializeRequest, unkCC, 0xCC);
 
 namespace Raw::Entity
 {
-// using EntityID = Core::OffsetPtr<0x48, Red::EntityID>;
-// using AppearanceName = Core::OffsetPtr<0x50, Red::CName>;
-// using TemplatePath = Core::OffsetPtr<0x60, Red::ResourcePath>;
-// using ComponentsStorage = Core::OffsetPtr<0x70, Red::ent::ComponentsStorage>;
+using EntityID = Core::OffsetPtr<0x48, Red::EntityID>;
+using AppearanceName = Core::OffsetPtr<0x50, Red::CName>;
+using TemplatePath = Core::OffsetPtr<0x60, Red::ResourcePath>;
+using ComponentsStorage = Core::OffsetPtr<0x70, Red::ent::ComponentsStorage>;
 using TransformComponent = Core::OffsetPtr<0xB0, Red::IPlacedComponent*>;
 using Scene = Core::OffsetPtr<0xB8, Red::world::RuntimeScene>;
-using VisualTags = Core::OffsetPtr<0x138, Red::TagList>;
+// using VisualTags = Core::OffsetPtr<0x138, Red::TagList>;
 using Status = Core::OffsetPtr<0x156, Red::EntityStatus>;
-using EntityTags = Core::OffsetPtr<0x230, Red::TagList>;
+// using Tags = Core::OffsetPtr<0x230, Red::TagList>;
 
 constexpr auto Assemble = Core::RawFunc<
     /* addr = */ Red::AddressLib::Entity_Assemble,
@@ -67,18 +55,9 @@ constexpr auto Reassemble = Core::RawFunc<
                           Red::DynArray<Red::Handle<Red::IComponent>>& aNewComponents,
                           Red::Handle<Red::ent::EntityParametersStorage>& aEntityParams)>();
 
-constexpr auto ReassembleAppearance = Core::RawFunc<
-    /* addr = */ Red::AddressLib::Entity_Reassemble,
-    /* type = */ void (*)(Red::Entity*, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t)>();
-
 constexpr auto Initialize = Core::RawFunc<
     /* addr = */ Red::AddressLib::Entity_Initialize,
-    /* type = */ void (*)(Red::Entity* aEntity, uintptr_t, Red::EntityInitializeRequest* aRequest)>();
-
-// constexpr auto RequestComponents = Core::RawFunc<
-//     /* addr = */ Red::AddressLib::Entity_RequestComponents,
-//     /* type = */ void (*)(Red::Entity* aEntity, uintptr_t a2,
-//                           Red::DynArray<Red::Handle<Red::IComponent>>* aComponents)>();
+    /* type = */ void (*)(Red::Entity* aEntity, Red::JobQueue& aJobQueue, Red::EntityInitializeRequest* aRequest)>();
 
 constexpr auto Uninitialize = Core::RawFunc<
     /* addr = */ Red::AddressLib::Entity_Uninitialize,
@@ -96,20 +75,25 @@ constexpr auto Detach = Core::RawFunc<
     /* addr = */ Red::AddressLib::Entity_Detach,
     /* type = */ void (*)(Red::Entity* aEntity)>();
 
-// constexpr auto GetComponents = Core::RawFunc<
-//     /* addr = */ Red::AddressLib::Entity_GetComponents,
-//     /* type = */ Red::DynArray<Red::Handle<Red::IComponent>>& (*)(Red::Entity* aEntity)>();
+constexpr auto ResolveRecordID = Core::RawFunc<
+    /* addr = */ Red::AddressLib::Entity_ResolveRecordID,
+    /* type = */ void (*)(Red::Entity* aEntity, Red::TweakDBID& aOut,
+                          Red::populationPopulationSpawnParameter* aParam)>();
 }
 
 namespace Raw::IComponent
 {
-// using AppearanceName = Core::OffsetPtr<0x48, Red::CName>;
-// using Owner = Core::OffsetPtr<0x50, Red::Entity*>;
-// using AppearancePath = Core::OffsetPtr<0x68, Red::ResourcePath>;
-
 constexpr auto UpdateRenderer = Core::RawVFunc<
     /* offset = */ 0x280,
     /* type = */ void (Red::IComponent::*)()>();
+
+constexpr auto ScriptToggle = Core::RawFunc<
+    /* addr = */ Red::AddressLib::IComponent_ScriptToggle,
+    /* type = */ void (*)(Red::IComponent* aComponent, Red::CStackFrame* aFrame, void* aRet, Red::IType* aRetType)>();
+
+// constexpr auto Toggle = Core::RawFunc<
+//     /* addr = */ Red::AddressLib::IComponent_Toggle,
+//     /* type = */ void (*)(Red::IComponent* aComponent, bool aEnabled)>();
 }
 
 namespace Raw::IPlacedComponent

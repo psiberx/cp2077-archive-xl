@@ -1,6 +1,6 @@
 #pragma once
 
-#include "InkSpawner.hpp"
+#include "Red/Shared/InkSpawner.hpp"
 
 namespace Raw::InkWidgetLibrary
 {

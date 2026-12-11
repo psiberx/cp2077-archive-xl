@@ -1,7 +1,7 @@
 #include "Extension.hpp"
 #include "App/Extensions/PuppetState/System.hpp"
-#include "Red/Entity.hpp"
 #include "Red/Shared/CharacterCustomization.hpp"
+#include "Red/Shared/Entity.hpp"
 #include "Red/TweakDB.hpp"
 
 namespace
@@ -143,13 +143,20 @@ App::PuppetFeetState App::PuppetStateExtension::GetFeetState(const Red::WeakHand
 
 Red::CName App::PuppetStateExtension::GetBodyType(const Red::WeakHandle<Red::GameObject>& aPuppet)
 {
-    if (!aPuppet || s_bodyTags.empty())
+    if (s_bodyTags.empty())
     {
         return s_baseBodyType;
     }
 
-    const auto& entityTags = Raw::Entity::EntityTags::Ref(aPuppet.instance);
-    const auto& visualTags = Raw::Entity::VisualTags::Ref(aPuppet.instance);
+    auto puppet = aPuppet.Lock();
+
+    if (!puppet)
+    {
+        return s_baseBodyType;
+    }
+
+    const auto& entityTags = puppet->tags;
+    const auto& visualTags = puppet->visualTags;
 
     if (!entityTags.IsEmpty() || !visualTags.IsEmpty())
     {

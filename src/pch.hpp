@@ -32,6 +32,8 @@
 #include <RED4ext/Scripting/Natives/Generated/CMaterialInstance.hpp>
 #include <RED4ext/Scripting/Natives/Generated/CMesh.hpp>
 #include <RED4ext/Scripting/Natives/Generated/CurveSet.hpp>
+#include <RED4ext/Scripting/Natives/Generated/EInputAction.hpp>
+#include <RED4ext/Scripting/Natives/Generated/EInputKey.hpp>
 #include <RED4ext/Scripting/Natives/Generated/IAreaSettings.hpp>
 #include <RED4ext/Scripting/Natives/Generated/IRenderResourceBlob.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ITexture.hpp>
@@ -112,7 +114,9 @@
 #include <RED4ext/Scripting/Natives/Generated/graph/GraphConnectionDefinition.hpp>
 #include <RED4ext/Scripting/Natives/Generated/graph/GraphDefinition.hpp>
 #include <RED4ext/Scripting/Natives/Generated/graph/GraphSocketDefinition.hpp>
+#include <RED4ext/Scripting/Natives/Generated/ink/ISystemRequestsHandler.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ink/IWidgetController.hpp>
+#include <RED4ext/Scripting/Natives/Generated/ink/Layer.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ink/Widget.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ink/WidgetLibraryItemInstance.hpp>
 #include <RED4ext/Scripting/Natives/Generated/ink/WidgetLibraryResource.hpp>
