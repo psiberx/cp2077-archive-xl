@@ -17,15 +17,37 @@ struct InkSystem
 
     InkLayerManager* GetLayerManager();
     DynArray<Handle<inkLayer>>& GetLayers();
+    [[nodiscard]] Handle<inkLayer> GetLayer(CName aLayerName) const;
+
+    template<class T>
+    requires std::is_base_of_v<inkLayer, T>
+    [[nodiscard]] Handle<T> GetLayer() const
+    {
+        auto layer = GetLayer(T::NAME);
+
+        if (!layer)
+            return {};
+
+        return *reinterpret_cast<Handle<T>*>(&layer);
+    }
+
     WeakHandle<inkISystemRequestsHandler>& GetSystemRequestsHandler();
     inkISystemRequestsHandler* GetSystemRequestsHandlerPtr();
 
-    uint8_t unk00[0x2E8];                                    // 000
-    WeakHandle<ink::Widget> inputWidget;                     // 2E8
-    KeyboardState keyboardState;                             // 2F8
-    uint8_t unk2FA[0x370 - 0x2FA];                           // 2FA
-    WeakHandle<ink::ISystemRequestsHandler> requestsHandler; // 370
-    DynArray<SharedPtr<InkLayerManager>> layerManagers;      // 380
+    uint8_t unk00[0x2C0];                                  // 000
+    Vector2 pointerScreenPosition;                         // 2C0
+    Vector2 pointerWindowPosition;                         // 2C8
+    uint8_t unk2D0[0x2E8 - 0x2D0];                         // 2FA
+    WeakHandle<inkWidget> inputWidget;                     // 2E8
+    KeyboardState keyboardState;                           // 2F8
+    uint8_t unk2FA[0x328 - 0x2FA];                         // 2FA
+    DynArray<Handle<inkWidget>> hoverWidgets;              // 328
+    uint8_t unk330[0x370 - 0x338];                         // 330
+    WeakHandle<inkISystemRequestsHandler> requestsHandler; // 370
+    DynArray<SharedPtr<InkLayerManager>> layerManagers;    // 380
+    WeakPtr<InkLayerManager> activeManager;                // 390
+    WeakHandle<inkLayer> activeLayer;                      // 3A0
+    bool isPreGame;                                        // 3B0
 };
 RED4EXT_ASSERT_OFFSET(InkSystem, inputWidget, 0x2E8);
 RED4EXT_ASSERT_OFFSET(InkSystem, keyboardState, 0x2F8);
@@ -66,6 +88,20 @@ inline InkLayerManager* InkSystem::GetLayerManager()
 inline DynArray<Handle<inkLayer>>& InkSystem::GetLayers()
 {
     return layerManagers[0]->layers;
+}
+
+inline Handle<inkLayer> InkSystem::GetLayer(CName aLayerName) const
+{
+    auto it = std::find_if(layerManagers[0]->layers.Begin(), layerManagers[0]->layers.End(),
+            [aLayerName](const Handle<inkLayer>& aLayer) -> bool
+            {
+               return aLayer->GetNativeType()->GetName() == aLayerName;
+            });
+
+    if (it == layerManagers[0]->layers.End())
+        return {};
+
+    return *it;
 }
 
 inline WeakHandle<inkISystemRequestsHandler>& InkSystem::GetSystemRequestsHandler()

@@ -17,8 +17,6 @@ struct JobCompletionDeferral
 RED4EXT_ASSERT_SIZE(JobCompletionDeferral, 0x20);
 RED4EXT_ASSERT_OFFSET(JobCompletionDeferral, handle, 0x10);
 RED4EXT_ASSERT_OFFSET(JobCompletionDeferral, finished, 0x18);
-
-void WaitForJob(JobHandle& aJob);
 }
 
 namespace Raw::JobDispatcher

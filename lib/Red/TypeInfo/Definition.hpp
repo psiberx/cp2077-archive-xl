@@ -15,6 +15,10 @@ namespace Red
 template<Scope>
 struct TypeInfoBuilder;
 
+template<typename C = IScriptable, typename R = void, typename RT = IType>
+requires Detail::IsSerializable<C> && Detail::IsTypeOrVoid<RT>
+using NativeFunctionPtr = void (*)(C*, CStackFrame*, R*, const RT*);
+
 namespace Detail
 {
 template<typename TSpec, typename TDescriptor>
@@ -111,7 +115,7 @@ template<typename T>
 using FinalRetType = T;
 
 template<typename T = void>
-inline void ExtractArg(CStackFrame* aFrame, T* aInstance = nullptr)
+void ExtractArg(CStackFrame* aFrame, T* aInstance = nullptr)
 {
     using U = std::remove_cvref_t<T>;
 
@@ -150,7 +154,7 @@ inline void ExtractArg(CStackFrame* aFrame, T* aInstance = nullptr)
 }
 
 template<typename C, typename T, std::size_t I>
-inline void ExtractArg(C* aContext, CStackFrame* aFrame, T* aArg)
+void ExtractArg(C* aContext, CStackFrame* aFrame, T* aArg)
 {
     using U = std::remove_cvref_t<T>;
 
@@ -175,13 +179,13 @@ inline void ExtractArg(C* aContext, CStackFrame* aFrame, T* aArg)
 }
 
 template<typename C, typename... Args, std::size_t... I>
-inline void ExtractArgs(C* aContext, CStackFrame* aFrame, std::tuple<Args...>& aArgs, std::index_sequence<I...>)
+void ExtractArgs(C* aContext, CStackFrame* aFrame, std::tuple<Args...>& aArgs, std::index_sequence<I...>)
 {
     (ExtractArg<C, Args, I>(aContext, aFrame, &std::get<I>(aArgs)), ...);
 }
 
 template<typename C, typename... Args>
-inline void ExtractArgs(C* aContext, CStackFrame* aFrame, std::tuple<Args...>& aArgs)
+void ExtractArgs(C* aContext, CStackFrame* aFrame, std::tuple<Args...>& aArgs)
 {
     ExtractArgs(aContext, aFrame, aArgs, std::make_index_sequence<sizeof...(Args)>());
     aFrame->currentParam = 0;
@@ -189,7 +193,7 @@ inline void ExtractArgs(C* aContext, CStackFrame* aFrame, std::tuple<Args...>& a
 }
 
 template<typename R>
-inline void AssignReturnValue(R* aRetValue, rtti::IType* aRetValueType,
+void AssignReturnValue(R* aRetValue, rtti::IType* aRetValueType,
                               FinalRetType<R>* aRetBuffer, rtti::IType* aRetBufferType)
 {
     if (aRetBuffer)
@@ -205,7 +209,7 @@ inline void AssignReturnValue(R* aRetValue, rtti::IType* aRetValueType,
 
 template<auto AFunction>
 requires IsFunctionPtr<decltype(AFunction)>
-inline ScriptingFunction_t<void*> MakeNativeFunction()
+NativeFunctionPtr<> MakeNativeFunction()
 {
     using F = decltype(AFunction);
     using C = typename FunctionPtr<F>::context_type;
@@ -248,12 +252,12 @@ inline ScriptingFunction_t<void*> MakeNativeFunction()
        }
     };
 
-    return reinterpret_cast<ScriptingFunction_t<void*>>(+f);
+    return reinterpret_cast<NativeFunctionPtr<>>(+f);
 }
 
 template<auto AProperty>
 requires IsPropertyPtr<decltype(AProperty)>
-inline ScriptingFunction_t<void*> MakeNativeGetter()
+NativeFunctionPtr<> MakeNativeGetter()
 {
     using Property = decltype(AProperty);
     using Context = typename Detail::PropertyPtr<Property>::context_type;
@@ -267,11 +271,11 @@ inline ScriptingFunction_t<void*> MakeNativeGetter()
         AssignReturnValue(&(aContext->*AProperty), s_retType, aRet, aRetType);
     };
 
-    return reinterpret_cast<ScriptingFunction_t<void*>>(+f);
+    return reinterpret_cast<NativeFunctionPtr<>>(+f);
 }
 
 template<typename T>
-inline void DescribeParameter(CBaseFunction* aFunc)
+void DescribeParameter(CBaseFunction* aFunc)
 {
     using U = std::remove_cvref_t<std::remove_pointer_t<T>>;
 
@@ -282,7 +286,7 @@ inline void DescribeParameter(CBaseFunction* aFunc)
 }
 
 template<typename T>
-inline void DescribeReturnValue(CBaseFunction* aFunc)
+void DescribeReturnValue(CBaseFunction* aFunc)
 {
     using U = std::remove_cvref_t<std::remove_pointer_t<T>>;
 
@@ -293,7 +297,7 @@ inline void DescribeReturnValue(CBaseFunction* aFunc)
 }
 
 template<typename R, typename... Args>
-inline void DescribeNativeFunction(CBaseFunction* aFunc, R(*)(Args...))
+void DescribeNativeFunction(CBaseFunction* aFunc, R(*)(Args...))
 {
     (DescribeParameter<Args>(aFunc), ...);
 
@@ -304,7 +308,7 @@ inline void DescribeNativeFunction(CBaseFunction* aFunc, R(*)(Args...))
 }
 
 template<typename C, typename R, typename... Args>
-inline void DescribeNativeFunction(CBaseFunction* aFunc, R (C::*)(Args...))
+void DescribeNativeFunction(CBaseFunction* aFunc, R (C::*)(Args...))
 {
     if constexpr (!IsSerializable<C>)
     {
@@ -320,7 +324,7 @@ inline void DescribeNativeFunction(CBaseFunction* aFunc, R (C::*)(Args...))
 }
 
 template<typename C, typename R, typename... Args>
-inline void DescribeNativeFunction(CBaseFunction* aFunc, R (C::*aHandler)(Args...) const)
+void DescribeNativeFunction(CBaseFunction* aFunc, R (C::*aHandler)(Args...) const)
 {
     DescribeNativeFunction(aFunc, reinterpret_cast<R (C::*)(Args...)>(aHandler));
 }
@@ -450,14 +454,10 @@ inline void MarkSpecial(CBaseFunction* aFunc)
 }
 
 template<typename T = void>
-inline void GetParameter(CStackFrame* aFrame, T* aInstance = nullptr)
+void GetParameter(CStackFrame* aFrame, T* aInstance = nullptr)
 {
     Detail::ExtractArg(aFrame, aInstance);
 }
-
-template<typename C, typename R, typename RT>
-requires Detail::IsScriptable<C> && Detail::IsTypeOrVoid<RT>
-using NativeFunctionPtr = void (*)(C*, CStackFrame*, R*, RT*);
 
 template<typename TClass>
 class ClassDescriptor : public CClass
@@ -525,7 +525,7 @@ public:
     CClassFunction* AddFunction(NativeFunctionPtr<TContext, TRet, TRetType> aFunc, const char* aName,
                                 CBaseFunction::Flags aFlags = {})
     {
-        auto* ptr = reinterpret_cast<ScriptingFunction_t<TRet*>>(aFunc);
+        auto* ptr = reinterpret_cast<NativeFunctionPtr<TRet*>>(aFunc);
 
         if constexpr (std::is_same_v<TContext, IScriptable>)
         {
@@ -948,7 +948,7 @@ public:
 
 protected:
     template<typename E, std::size_t N, std::size_t... I>
-    inline static void AddOptions(EnumDescriptor* aEnum, const std::array<E, N>& aValues, std::index_sequence<I...>)
+    static void AddOptions(EnumDescriptor* aEnum, const std::array<E, N>& aValues, std::index_sequence<I...>)
     {
         (aEnum->AddOption(aValues[I], nameof::nameof_enum(aValues[I]).data()), ...);
     }
@@ -958,7 +958,7 @@ class GlobalDescriptor : public CRTTISystem
 {
 public:
     template<typename T>
-    inline auto Get()
+    auto Get()
     {
         if constexpr (std::is_class_v<T>)
         {
@@ -978,7 +978,7 @@ public:
     CGlobalFunction* AddFunction(NativeFunctionPtr<TContext, TRet, TRetType> aFunc, const char* aName,
                                  CBaseFunction::Flags aFlags = {})
     {
-        auto* ptr = reinterpret_cast<ScriptingFunction_t<TRet*>>(aFunc);
+        auto* ptr = reinterpret_cast<NativeFunctionPtr<IScriptable, TRet>>(aFunc);
         auto* func = CGlobalFunction::Create(aName, aName, ptr);
 
         func->flags = aFlags;
@@ -1020,8 +1020,7 @@ public:
 template<typename TSystem>
 struct SystemBuilder
 {
-    static inline void ScriptGetter(Red::IScriptable* aContext, Red::CStackFrame* aFrame,
-                                    Red::Handle<Red::IScriptable>* aRet, int64_t)
+    static void ScriptGetter(IScriptable*, CStackFrame* aFrame, Handle<IScriptable>* aRet, const IType*)
     {
         constexpr uint8_t ParamEndOp = 38;
 
@@ -1055,13 +1054,12 @@ struct SystemBuilder
         }
     }
 
-    static inline void RegisterGetter()
+    static void RegisterGetter()
     {
         constexpr auto systemRefStr = GetTypeNameStr<Handle<TSystem>>();
         constexpr auto systemTypeStr = GetTypeNameStr<TSystem>();
         constexpr auto systemNameStr = Detail::UpFirstConstStr<systemTypeStr.size()>(systemTypeStr.data());
         constexpr auto getterNameStr = Detail::ConcatConstStr<3, systemNameStr.size() - 1>("Get", systemNameStr.data());
-        constexpr auto getterName = Red::CName(getterNameStr.data());
 
         auto gameType = GetClass<ScriptGameInstance>();
         auto getterFunc = CClassStaticFunction::Create(gameType, getterNameStr.data(), getterNameStr.data(), &ScriptGetter);
@@ -1085,7 +1083,7 @@ struct SystemBuilder
         }
     }
 
-    static inline void RegisterSystem()
+    static void RegisterSystem()
     {
         auto engine = CGameEngine::Get();
 
@@ -1115,7 +1113,7 @@ struct SystemBuilder
         gameInstance->systemInstances.EmplaceBack(Red::Cast<Red::IScriptable>(systemInstance));
     }
 
-    static inline Handle<TSystem> BuildSystem()
+    static Handle<TSystem> BuildSystem()
     {
         if constexpr (Detail::HasSystemGetter<TSystem>)
         {
@@ -1135,7 +1133,7 @@ struct ClassDefinition
     using Descriptor = ClassDescriptorDefaultImpl<TClass>;
     using Specialization = TypeInfoBuilder<Scope::For<TClass>()>;
 
-    static inline void RegisterType()
+    static void RegisterType()
     {
         constexpr auto name = GetTypeNameStr<TClass>();
 
@@ -1153,7 +1151,7 @@ struct ClassDefinition
         rtti->RegisterType(type);
     }
 
-    static inline void DescribeType()
+    static void DescribeType()
     {
         constexpr auto name = GetTypeName<TClass>();
 
@@ -1228,7 +1226,7 @@ struct ClassExpansion
     using Descriptor = ClassExtender<TClass>;
     using Specialization = TypeInfoBuilder<AScope>;
 
-    static inline void DescribeType()
+    static void DescribeType()
     {
         if constexpr (Detail::HasDescribeHandler<Specialization, Descriptor>)
         {
@@ -1258,7 +1256,7 @@ struct EnumDefinition
     using Descriptor = EnumDescriptor<TEnum>;
     using Specialization = TypeInfoBuilder<Scope::For<TEnum>()>;
 
-    static inline void RegisterType()
+    static void RegisterType()
     {
         constexpr auto name = GetTypeNameStr<TEnum>();
 
@@ -1274,7 +1272,7 @@ struct EnumDefinition
         rtti->RegisterType(type);
     }
 
-    static inline void DescribeType()
+    static void DescribeType()
     {
         constexpr auto name = GetTypeName<TEnum>();
 
@@ -1309,7 +1307,7 @@ struct EnumExpansion
     using Descriptor = EnumDescriptor<TEnum>;
     using Specialization = TypeInfoBuilder<AScope>;
 
-    static inline void DescribeType()
+    static void DescribeType()
     {
         if constexpr (Detail::HasDescribeHandler<Specialization, Descriptor>)
         {
@@ -1339,7 +1337,7 @@ struct GlobalDefinition
     using Descriptor = GlobalDescriptor;
     using Specialization = TypeInfoBuilder<AScope>;
 
-    static inline void Register()
+    static void Register()
     {
         if constexpr (Detail::HasRegisterHandler<Specialization, Descriptor>)
         {
@@ -1348,7 +1346,7 @@ struct GlobalDefinition
         }
     }
 
-    static inline void Describe()
+    static void Describe()
     {
         if constexpr (Detail::HasDescribeHandler<Specialization, Descriptor>)
         {
@@ -1366,7 +1364,7 @@ struct GlobalDefinition
 };
 
 template<typename T>
-inline auto GetDescriptor()
+auto GetDescriptor()
 {
     auto rtti = CRTTISystem::Get();
 

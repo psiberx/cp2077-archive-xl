@@ -3,11 +3,11 @@
 #include "App/Extensions/Mesh/Extension.hpp"
 #include "App/Extensions/ResourceMeta/Extension.hpp"
 #include "Core/Facades/Container.hpp"
-#include "Red/Mesh.hpp"
 #include "Red/MorphTarget.hpp"
 #include "Red/PersistencySystem.hpp"
 #include "Red/Shared/DataBuffer.hpp"
 #include "Red/Shared/EntityBuilder.hpp"
+#include "Red/Shared/Mesh.hpp"
 #include "Red/StreamingWorld.hpp"
 
 namespace

@@ -114,6 +114,18 @@ RED4EXT_ASSERT_OFFSET(AsyncReadToken, requestSource, 0x48);
 
 struct GameFileHandleCache
 {
+    static constexpr auto MaxFiles = 65536;
+    static constexpr auto MaxPathLength = 512;
+
+    using FilePath = char[MaxPathLength];
+
+    struct FileState
+    {
+        HANDLE* handle;   // 00
+        int32_t refCount; // 08
+        uint8_t flags;    // 0C
+    };
+
     virtual ~GameFileHandleCache() = 0;                             // 00
     virtual FileHandle Open(const char* aPath, uint8_t aFlags) = 0; // 08
     virtual void AddRef(FileHandle aHandle) = 0;                    // 10
@@ -122,7 +134,28 @@ struct GameFileHandleCache
     virtual const char* GetFileName(FileHandle aHandle) = 0;        // 28
     virtual uint8_t GetAsyncFlags(FileHandle aHandle) = 0;          // 30
     virtual void SetMemoryAllocator(void* aAllocator) = 0;          // 38
+
+    bool CloseHandle(FileHandle aHandle);
+    bool ReopenHandle(FileHandle aHandle);
+    bool UpdateHandle(FileHandle aHandle, FileHandle aNewHandle);
+
+    uint64_t unk08;            // 08
+    uint64_t unk10;            // 10
+    uint64_t unk18;            // 18
+    uint64_t unk20;            // 20
+    uint64_t unk28;            // 28
+    uint64_t unk30;            // 30
+    uint64_t unk38;            // 38
+    uint32_t unk40;            // 40
+    uint32_t unk44;            // 44
+    uint64_t unk48;            // 48
+    uint8_t unk50;             // 50
+    FileState files[MaxFiles]; // 58
+    FilePath paths[MaxFiles];  // 100058
+    uint64_t unk2100058;       // 2100058
 };
+RED4EXT_ASSERT_OFFSET(GameFileHandleCache, files, 0x58);
+RED4EXT_ASSERT_OFFSET(GameFileHandleCache, paths, 0x100058);
 
 struct AsyncIO
 {
@@ -133,6 +166,7 @@ struct AsyncIO
     void BeginRead(FileHandle aHandle, const AsyncReadToken& aToken, EAsyncPriority aPriority) const;
 
     static AsyncIO* Get();
+    static GameFileHandleCache* GetCache();
 
     uint8_t unk00[0xF0];            // 00
     GameFileHandleCache* fileCache; // F0
@@ -267,6 +301,17 @@ constexpr auto ReadFileInline = Core::RawFunc<
                           Red::EAsyncPriority aPriority, uint8_t aSource, Red::ManualResetEvent* aEvent)>();
 }
 
+namespace Raw::SystemFile
+{
+constexpr auto Open = Core::RawFunc<
+    /* addr = */ Red::AddressLib::SystemFile_Open,
+    /* type = */ bool (*)(HANDLE* aHandle, const char* aPath, uint8_t aFlags)>{};
+
+constexpr auto Close = Core::RawFunc<
+    /* addr = */ Red::AddressLib::SystemFile_Close,
+    /* type = */ bool (*)(HANDLE* aHandle)>{};
+}
+
 namespace Red
 {
 inline void AsyncSourceReadBuffer::Update(ShareableIOMemory&& aMemory, uint32_t aOffset)
@@ -290,6 +335,59 @@ inline void AsyncSourceReadBuffer::Update(ShareableIOMemory&& aMemory, uint32_t 
         blobView.data = nullptr;
         blobView.size = 0;
     }
+}
+
+inline bool GameFileHandleCache::CloseHandle(FileHandle aHandle)
+{
+    auto& file = files[aHandle];
+    auto& path = paths[aHandle];
+
+    if (!file.handle || *file.handle == INVALID_HANDLE_VALUE || !path[0])
+        return false;
+
+    auto success = Raw::SystemFile::Close(file.handle);
+    *file.handle = INVALID_HANDLE_VALUE;
+
+    return success;
+}
+
+inline bool GameFileHandleCache::ReopenHandle(FileHandle aHandle)
+{
+    auto& file = files[aHandle];
+    auto& path = paths[aHandle];
+
+    if (!file.handle || *file.handle != INVALID_HANDLE_VALUE || !path[0])
+        return false;
+
+    auto systemFlags = (0xF * (file.flags & 0x4)) | (((file.flags & 0x8) == 0) ? 0x21 : 0xA1);
+    auto success = Raw::SystemFile::Open(file.handle, path, systemFlags);
+
+    return success;
+}
+
+inline bool GameFileHandleCache::UpdateHandle(FileHandle aHandle, FileHandle aNewHandle)
+{
+    auto& file = files[aHandle];
+    auto& path = paths[aHandle];
+
+    if (!file.handle || *file.handle != INVALID_HANDLE_VALUE || !path[0])
+        return false;
+
+    auto& newFile = files[aNewHandle];
+    auto& newPath = paths[aNewHandle];
+
+    if (!newFile.handle || *newFile.handle == INVALID_HANDLE_VALUE || !newPath[0] || strcmp(path, newPath) != 0)
+        return false;
+
+    auto allocator = Memory::EngineAllocator::Get();
+    allocator->Free(file.handle);
+
+    file.handle = newFile.handle;
+
+    files[aNewHandle] = {};
+    paths[aNewHandle][0] = 0;
+
+    return true;
 }
 
 inline FileHandle AsyncIO::OpenFile(const char* aPath, uint8_t aFlags) const
@@ -320,6 +418,11 @@ inline void AsyncIO::BeginRead(FileHandle aHandle, const AsyncReadToken& aToken,
 inline AsyncIO* AsyncIO::Get()
 {
     return Raw::AsyncIO::Instance;
+}
+
+inline GameFileHandleCache* AsyncIO::GetCache()
+{
+    return Get()->fileCache;
 }
 
 inline ResourceAsyncSource::ResourceAsyncSource(FileHandle aHandle, std::string_view aPath)

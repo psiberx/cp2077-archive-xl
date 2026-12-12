@@ -1,5 +1,5 @@
 #include "Extension.hpp"
-#include "Red/GameEngine.hpp"
+#include "Red/Shared/GameEngine.hpp"
 #include "Red/Shared/InkLibrary.hpp"
 #include "Red/Shared/InkSystem.hpp"
 

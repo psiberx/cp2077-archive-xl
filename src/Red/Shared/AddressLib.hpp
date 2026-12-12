@@ -86,7 +86,8 @@ constexpr uint32_t DynamicBuffer_ResizeBuffer = 2057311186; // symbol: red::Dyna
 
 constexpr uint32_t EngineConfig_GetInstance = 3182170505; // symbol: Config::GetConfigSystem
 
-// constexpr uint32_t EngineConfigStore_GetVar = 3758823966; // symbol: Config::CConfigVarRegistry::Find
+constexpr uint32_t EngineConfigStore_GetVar = 2127699812;
+constexpr uint32_t EngineConfigStore_GetVars = 3236177083; // symbol: Config::CConfigVarRegistry::EnumVars
 
 constexpr uint32_t EngineTime_Frequency = 3151104823; // symbol: EngineTime::s_timerFreqDbl
 
@@ -106,8 +107,6 @@ constexpr uint32_t GameModService_OnReassembleAppearance = 3173980659; // symbol
 constexpr uint32_t EntityBuilder_ComponentsExtractionJob = 489494088; // job: EntityBuilder_ExtractComponents
 constexpr uint32_t EntityBuilder_ScheduleComponentsExtraction = 286399256; // symbol: ent::EntityBuilder::ScheduleComponentsExtraction
 
-// constexpr uint32_t EntityID_ToStringDEBUG = 3457552837; // symbol: ent::EntityID::ToDebugString
-
 constexpr uint32_t EntitySpawner_SpawnEntity = 3068279668; // symbol: ent::EntitySpawnService::SpawnEntity
 constexpr uint32_t EntitySpawner_SpawnFromTemplate = 2509382878; // symbol: spawn::Set::SpawnObject
 
@@ -123,8 +122,7 @@ constexpr uint32_t ExtensionService_Shutdown = 2436305119; // symbol: gamemod::E
 constexpr uint32_t FactoryIndex_LoadFactoryAsync = 1931943018; // symbol: ent::GenericListFactory::ParseFile
 constexpr uint32_t FactoryIndex_ResolveFactory = 3139705165; // symbol: ent::GenericListFactory::LookupNameInternal
 
-// constexpr uint32_t FileSystem_Close = 633872857; // symbol: red::UniquePtr<ink::ICameraDescriptor, red::memory::DefaultUniquePtrDestructor>::~UniquePtr<ink::ICameraDescriptor, red::memory::DefaultUniquePtrDestructor>
-constexpr uint32_t FileSystem_Instance = 3788966949; // symbol: GFileManager
+constexpr uint32_t FileManager_Instance = 3788966949; // symbol: GFileManager
 
 constexpr uint32_t GameApplication_InitResourceDepot = 2923109755; // symbol: app::AppInstance::Initialize_ResourceDepot
 
@@ -143,6 +141,7 @@ constexpr uint32_t GarmentAssemblerState_RemovePartsOverride = 3850509800; // sy
 
 constexpr uint32_t GlobalNodeIDPathRegistry_GetInstance = 1366627341; // symbol: world::GlobalNodeIDPathRegistry::GetInstance
 constexpr uint32_t GlobalNodeIDPathRegistry_Resolve = 61149896; // symbol: world::GlobalNodeIDPathRegistry::Resolve
+constexpr uint32_t GlobalNodeIDPathRegistry_ToDebugString = 3503561253; // symbol: world::GlobalNodeIDPathRegistry::ToDebugString
 
 constexpr uint32_t IComponent_ScriptToggle = 1412242314; // symbol: ent::IComponent::funcToggle
 // constexpr uint32_t IComponent_Toggle = 3370191745; // symbol: ent::IComponent::Enable
@@ -167,7 +166,6 @@ constexpr uint32_t InkLogicController_OnInitialize = 2671382832; // symbol: ink:
 constexpr uint32_t InkLogicController_OnUninitialize = 3367571987; // symbol: ink::WidgetLogicController::Uninitialize
 
 constexpr uint32_t inkPointerHandler_Create = 630009171; // symbol: red::CreateSharedPtr<ink::HittestGrid>
-// constexpr uint32_t inkPointerHandler_Override = 4279316794; // symbol: ink::HittestGrid::InsertCustomHitTester
 constexpr uint32_t inkPointerHandler_Reset = 3695579637; // symbol: ink::HittestGrid::ClearGrid
 
 constexpr uint32_t InkSpawner_FinishAsyncSpawn = 4097515464;
@@ -180,15 +178,15 @@ constexpr uint32_t InkSystem_ControllerInjectionFlag = 2890273101;
 
 constexpr uint32_t InkWidget_Draw = 1737035665; // symbol: ink::Widget::Draw
 constexpr uint32_t InkWidget_GetLayer = 1667176558; // symbol: ink::Widget::GetLayerInterface
-// constexpr uint32_t InkWidget_IsVisible = 3227716428; // symbol: ink::Widget::GetVisible
+constexpr uint32_t InkWidget_IsVisible = 0; // symbol: ink::Widget::GetVisible
 constexpr uint32_t InkWidget_ScriptAddChild = 3593805857; // symbol: ink::CompoundWidget::funcAddChildWidget
 constexpr uint32_t InkWidget_ScriptReparent = 492509908; // symbol: ink::Widget::funcReparent
 constexpr uint32_t InkWidget_SetLayer = 2516523266; // symbol: ink::Widget::SetLayerInterface
 constexpr uint32_t InkWidget_SpawnFromLibrary = 111687851; // symbol: ink::SpawnChildFromLibrary
 constexpr uint32_t InkWidget_TriggerEvent = 3357288308; // symbol: ink::EventsManager::CallEvent<THandle<ink::PointerEvent>>
 
-// constexpr uint32_t InkWidgetContext_AddWidget = 2526158623; // symbol: ink::RecordHittestGeometry
-// constexpr uint32_t InkWidgetContext_Clone = 3823045541; // symbol: ink::DrawArguments::DrawArguments
+constexpr uint32_t InkWidgetContext_AddWidget = 0; // symbol: ink::RecordHittestGeometry
+constexpr uint32_t InkWidgetContext_Clone = 0; // symbol: ink::DrawArguments::DrawArguments
 
 constexpr uint32_t InkWidgetLibrary_AsyncSpawnFromExternal = 225197914; // symbol: ink::WidgetLibraryResource::AsyncSpawnExternalLibraryItem
 constexpr uint32_t InkWidgetLibrary_AsyncSpawnFromLocal = 2342073570; // symbol: ink::WidgetLibraryResource::AsyncSpawnLibraryItem
@@ -196,10 +194,10 @@ constexpr uint32_t InkWidgetLibrary_FindExternalLibrary = 2756653218; // symbol:
 constexpr uint32_t InkWidgetLibrary_SpawnFromExternal = 506278179; // symbol: ink::WidgetLibraryResource::SpawnExternalLibraryItem
 constexpr uint32_t InkWidgetLibrary_SpawnFromLocal = 1158555307; // symbol: ink::WidgetLibraryResource::SpawnLibraryItem
 
-// constexpr uint32_t InkWindow_ctor = 1410271027; // symbol: ink::Window::Window
+constexpr uint32_t InkWindow_ctor = 0; // symbol: ink::Window::Window
 constexpr uint32_t InkWindow_dtor = 1413416760; // symbol: ink::Window::~Window
-// constexpr uint32_t InkWindow_IsPointerVisible = 2091454561; // symbol: ink::VirtualWindow::IsCursorVisible
-// constexpr uint32_t InkWindow_SetPointerVisibility = 3741389418; // symbol: ink::VirtualWindow::SetCursorVisibility
+constexpr uint32_t InkWindow_IsPointerVisible = 0; // symbol: ink::VirtualWindow::IsCursorVisible
+constexpr uint32_t InkWindow_SetPointerVisibility = 0; // symbol: ink::VirtualWindow::SetCursorVisibility
 constexpr uint32_t InkWindow_SetPointerWidget = 621352754; // symbol: ink::VirtualWindow::SetCursor
 constexpr uint32_t InkWindow_TogglePointerInput = 1797656531; // symbol: ink::Window::SetWindowInteractive
 
@@ -257,20 +255,23 @@ constexpr uint32_t PersistencySystem_SetPersistentStateData = 546121377;
 constexpr uint32_t PersistentObject_InitializeState = 3442350580; // symbol: game::IPersistentObject::InitPersistentState
 
 constexpr uint32_t PhysicsGeometry_Destruct = 4084208396; // symbol: physics::PhysXGeometryWrapper::Deconstruct
-// constexpr uint32_t PhysicsGeometry_FixOrientation = 3480428029; // symbol: physics::PhysXGeometryWrapper::AdjustCapsuleOrientation
-// constexpr uint32_t PhysicsGeometry_GetBoundingBox = 1323310044; // symbol: physics::PhysXGeometryWrapper::CalcWorldBounds
+constexpr uint32_t PhysicsGeometry_GetBoundingBox = 3895204497; // symbol: physics::GetBounds
 
 constexpr uint32_t PhysicsProxy_GetActorPhysxPtr = 814094301; // symbol: physics::GetPxRigidActor
-// constexpr uint32_t PhysicsProxy_GetActorWorldTransform = 391385890; // symbol: physics::GetTransform
+constexpr uint32_t PhysicsProxy_GetActorWorldTransform = 391385890; // symbol: physics::GetTransform
 constexpr uint32_t PhysicsProxy_GetHitObject = 2394822845; // symbol: physics::GetClientData
-// constexpr uint32_t PhysicsProxy_GetNumActors = 1627852665; // symbol: physics::GetNumSubObjects
-// constexpr uint32_t PhysicsProxy_GetNumShapes = 472845746; // symbol: physics::GetNbShapes
 constexpr uint32_t PhysicsProxy_GetShapeGeometry = 578361242; // symbol: physics::GetGeometry
 constexpr uint32_t PhysicsProxy_GetShapeLocalTransform = 2380600610; // symbol: physics::GetShapeLocalPose
 
-// constexpr uint32_t PhysicsScene_SyncRaycastMultiple = 430713883; // symbol: physics::SyncRaycastN
+constexpr uint32_t PhysicsStateAllocator_GetStateValue = 1182933946; // symbol: physics::proxy_internal::GetStateValue
 
-constexpr uint32_t PhysicsTraceResult_GetHitObject = 2394822845; // symbol: physics::GetClientData
+constexpr uint32_t PhysicsScene_SyncRaycastMultiple = 4039912614; // physics::PhysXScene::SyncRaycastN
+
+constexpr uint32_t PhysicsProxyIDLookup_Instance = 37956006; // symbol: physics::g_proxyLookup
+constexpr uint32_t PhysicsProxyIDLookup_GetProxy = 4224462602; // symbol: physics::ProxyIDLookup::GetProxy
+constexpr uint32_t PhysicsProxyIDLookup_GetStateAllocator = 3183549718; // symbol: physics::ProxyIDLookup::GetStateAllocator
+
+constexpr uint32_t PhysicsSceneIdLookup_Instance = 3885377886; // symbol: physics::g_sceneLookup
 
 constexpr uint32_t PlayerSystem_OnPlayerSpawned = 2050111212; // symbol: cp::PlayerSystem::OnPlayerMainObjectSpawned
 
@@ -292,7 +293,6 @@ constexpr uint32_t RenderProxy_UpdateVisibility = 2124419179; // symbol: RenderP
 constexpr uint32_t ResourceBank_ForgetResource = 2288918343; // symbol: res::ResourceBank::UnregisterResource
 
 constexpr uint32_t ResourceDepot_CheckResource = 43194193; // symbol: res::ResourceGameDepot::ResourceExists
-// constexpr uint32_t ResourceDepot_DestructArchive = 1988169744; // symbol: res::ResourceGameDepot::ArchiveInfo::~ArchiveInfo
 constexpr uint32_t ResourceDepot_DestructArchives = 3517657864; // symbol: red::policies::NonTrivialDestructorExecutor<res::ResourceGameDepot::ArchiveInfo>::Execute
 constexpr uint32_t ResourceDepot_InitializeArchives = 2892763485; // symbol: res::ResourceGameDepot::OpenArchiveSets
 constexpr uint32_t ResourceDepot_LoadArchives = 3573367139;
@@ -316,9 +316,6 @@ constexpr uint32_t RuntimeSystemWeather_SetWeatherByIndex = 2987664085; // symbo
 constexpr uint32_t RuntimeSystemWeather_SetWeatherByName = 2334794340; // symbol: world::RuntimeSystemWeather::SetWeatherState
 
 constexpr uint32_t RuntimeSystemWorldStreaming_LoadWorldJob = 2872059340;
-
-constexpr uint32_t SerializableMap_Instance = 2558660817; // symbol: GSerializableMap
-// constexpr uint32_t SerializableMap_CollectSerializables = 2056396508;
 
 constexpr uint32_t ScriptBinder_CreateBitfield = 487007291; // symbol: CScriptDataBinder::CreateBitfield
 constexpr uint32_t ScriptBinder_CreateClass = 1040327137; // symbol: CScriptDataBinder::CreateClass
@@ -351,13 +348,16 @@ constexpr uint32_t StatsDataSystem_GetStatRange = 1444748215; // symbol: game::S
 constexpr uint32_t StatsDataSystem_InitializeParams = 3652194890; // symbol: game::StatsDataSystem::PrepareStatsLimits
 constexpr uint32_t StatsDataSystem_InitializeRecords = 1299190886; // symbol: game::StatsDataSystem::PrepareStatTypeRecordIDs
 
-// constexpr uint32_t StreamingSector_dtor = 3420392384; // symbol: world::StreamingSector::~StreamingSector
+constexpr uint32_t StreamingSector_dtor = 241241428; // symbol: world::StreamingSector::~StreamingSector
 constexpr uint32_t StreamingSector_OnReady = 3972601611; // symbol: world::StreamingSector::OnPostLoad
 constexpr uint32_t StreamingSector_PostLoad = 3972601611; // symbol: world::StreamingSector::OnPostLoad
 
 constexpr uint32_t StreamingSystem_CollectNodeParallel = 288107567; // symbol: world::StreamingProxyQuery::CollectSingleParallelFor
 
 constexpr uint32_t StreamingWorld_Serialize = 410718963; // symbol: world::StreamingWorld::OnSerialize
+
+constexpr uint32_t SystemFile_Open = 582815077; // symbol: io::win32::SystemFile::Open
+constexpr uint32_t SystemFile_Close = 4037217405; // symbol: io::win32::SystemFile::Close
 
 constexpr uint32_t TagSystem_AssignTag = 1239092911; // symbol: red::TagSystem::Register
 constexpr uint32_t TagSystem_UnassignTag = 1875775378; // symbol: red::TagSystem::Unregister

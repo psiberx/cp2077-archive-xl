@@ -4,7 +4,9 @@ namespace Red
 {
 struct InkSpawningRequest
 {
-    uint8_t unk00[0x48];                             // 00
+    void* unk00;                                     // 00
+    Handle<ISerializable> unk08;                     // 08 - inkAsyncSpawnRequest
+    uint8_t unk18[0x30];                             // 18
     CName itemName;                                  // 48
     WeakHandle<ink::Widget> parentWidget;            // 50
     Handle<ink::Widget> rootWidget;                  // 60

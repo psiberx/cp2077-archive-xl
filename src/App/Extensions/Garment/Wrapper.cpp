@@ -1,5 +1,5 @@
 #include "Wrapper.hpp"
-#include "Red/Mesh.hpp"
+#include "Red/Shared/Mesh.hpp"
 
 namespace
 {

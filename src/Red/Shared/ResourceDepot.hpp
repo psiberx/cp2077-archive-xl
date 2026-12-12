@@ -27,3 +27,10 @@ constexpr auto CheckResource = Core::RawFunc<
     /* addr = */ Red::AddressLib::ResourceDepot_CheckResource,
     /* type = */ bool (*)(Red::ResourceDepot* aDepot, Red::ResourcePath aPath)>{};
 }
+
+namespace Raw::ResourceReference
+{
+constexpr auto EnsureLoaded = Core::RawFunc<
+    /* addr = */ Red::AddressLib::ResourceReference_EnsureLoaded,
+    /* type = */ void (*)(Red::ResourceReference<>* aReference)>{};
+}

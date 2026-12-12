@@ -16,7 +16,7 @@
 #include "App/Extensions/Transmog/Extension.hpp"
 #include "App/Extensions/WorldStreaming/Extension.hpp"
 #include "Red/GameApplication.hpp"
-#include "Red/GameEngine.hpp"
+#include "Red/Shared/GameEngine.hpp"
 #include "Red/Shared/GameModService.hpp"
 #include "Red/TweakDB.hpp"
 

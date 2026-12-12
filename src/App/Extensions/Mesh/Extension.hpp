@@ -3,7 +3,7 @@
 #include "App/Extensions/ExtensionBase.hpp"
 #include "App/Extensions/Garment/Dynamic.hpp"
 #include "App/Shared/ResourcePathRegistry.hpp"
-#include "Red/Mesh.hpp"
+#include "Red/Shared/Mesh.hpp"
 
 namespace App
 {
