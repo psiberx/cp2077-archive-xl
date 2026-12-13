@@ -44,7 +44,7 @@ const Core::FileVer& Core::HostImage::GetFileVer() const
     return m_fileVer;
 }
 
-const Core::SemvVer& Core::HostImage::GetProductVer() const
+const Core::SemVer& Core::HostImage::GetProductVer() const
 {
     return m_productVer;
 }

@@ -11,7 +11,6 @@ constexpr uint32_t QuestLoader_ProcessPhaseResource = 790570700; // quest::Quest
 constexpr uint32_t ExecuteProcess = 2203918127; // symbol: CProcessRunner::Run
 constexpr uint32_t InvokeSCC = 2746819158;
 constexpr uint32_t LogChannel = 3083410640; // symbol: funcLogChannel
-// constexpr uint32_t UnpackFloat = 88935777; // symbol: Float16Compressor::Decompress
 constexpr uint32_t GetScriptGameInstance = 1559305924; // symbol: funcGetGameInstance
 
 constexpr uint32_t AIWorkspotManager_RegisterSpots = 2515346652; // symbol: AI::WorkspotManager::RegisterSpotsPersistentData

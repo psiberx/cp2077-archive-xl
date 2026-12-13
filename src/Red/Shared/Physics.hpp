@@ -366,21 +366,33 @@ inline Box CompoundBounds(uint32_t aProxyID)
     return GetStateValue<Box>(aProxyID, 0, 0, PhysicsStateValue::CompoundBounds);
 }
 
-inline bool SyncRaycastMultiple(PhysicsSceneID aSceneID, const PhysicsRaycastParams& aRequest,
-    PhysicsTraceResultArray& aResults)
+inline DynArray<physicsTraceResult> SyncRaycastMultiple(PhysicsSceneID aSceneID, const PhysicsRaycastParams& aRequest)
 {
+    static constexpr uint32_t MaxResults = 32;
+
     auto scene = PhysicsSceneIDLookup::Get()->GetScene(aSceneID);
 
     if (!scene)
     {
-        return false;
+        return {};
     }
 
-    PhysicsTraceResultCollector collector;
-    collector.data = aResults.Data();
-    collector.capacity = aResults.MaxSize();
+    DynArray<physicsTraceResult> results;
+    results.Resize(MaxResults);
 
-    auto result = Raw::PhysicsScene::SyncRaycastMultiple(scene, aRequest, collector);
-    return result == PhysicsSyncResult::Success;
+    PhysicsTraceResultCollector collector;
+    collector.data = results.Data();
+    collector.capacity = results.MaxSize();
+
+    auto status = Raw::PhysicsScene::SyncRaycastMultiple(scene, aRequest, collector);
+
+    if (status != PhysicsSyncResult::Success)
+    {
+        return {};
+    }
+
+    results.Resize(collector.size);
+
+    return results;
 }
 }

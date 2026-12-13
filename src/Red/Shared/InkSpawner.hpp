@@ -14,8 +14,6 @@ struct InkSpawningRequest
     Handle<ink::WidgetLibraryResource> library;      // 80
     Handle<ink::WidgetLibraryItemInstance> instance; // 90
     ResourcePath externalLibrary;                    // A0
-    // bool flag;                                    // F8
-    // uint8_t status;                               // 1AC
 };
 RED4EXT_ASSERT_OFFSET(InkSpawningRequest, itemName, 0x48);
 RED4EXT_ASSERT_OFFSET(InkSpawningRequest, rootWidget, 0x60);

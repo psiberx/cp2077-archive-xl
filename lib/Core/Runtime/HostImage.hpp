@@ -10,7 +10,7 @@ struct FileVer
     uint16_t revision;
 };
 
-struct SemvVer
+struct SemVer
 {
     uint16_t major;
     uint16_t minor;
@@ -29,7 +29,7 @@ public:
     [[nodiscard]] std::filesystem::path GetRootDir() const;
 
     [[nodiscard]] const FileVer& GetFileVer() const;
-    [[nodiscard]] const SemvVer& GetProductVer() const;
+    [[nodiscard]] const SemVer& GetProductVer() const;
 
 private:
     bool TryResolveVersion(const std::wstring& aFilePath);
@@ -38,6 +38,6 @@ private:
     std::filesystem::path m_exe;
     std::filesystem::path m_root;
     FileVer m_fileVer{};
-    SemvVer m_productVer{};
+    SemVer m_productVer{};
 };
 }
