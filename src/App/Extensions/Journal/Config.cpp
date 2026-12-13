@@ -14,35 +14,31 @@ void App::JournalConfig::LoadYAML(const YAML::Node& aNode)
 {
     const auto& rootNode = aNode[JournalNodeKey];
 
-    if (!rootNode.IsDefined())
-        return;
-
-    bool malformed = false;
-
-    switch (rootNode.Type())
+    if (!rootNode.IsDefined() || rootNode.IsNull())
     {
-    case YAML::NodeType::Sequence:
+        return;
+    }
+
+    if (rootNode.IsScalar())
+    {
+        journals.emplace_back(rootNode.Scalar());
+    }
+    else if (rootNode.IsSequence())
     {
         for (const auto& pathNode : rootNode)
         {
             if (pathNode.IsScalar())
+            {
                 journals.emplace_back(pathNode.Scalar());
+            }
             else
-                malformed = true;
+            {
+                AddIssue(pathNode, "Journal entry must be a resource path.");
+            }
         }
-        break;
     }
-    case YAML::NodeType::Scalar:
+    else
     {
-        journals.emplace_back(aNode.Scalar());
-        break;
+        AddIssue(rootNode, "Journal config must contain a resource path or list of paths.");
     }
-    default:
-    {
-        malformed = true;
-    }
-    }
-
-    if (malformed)
-        issues.emplace_back("Bad format. Expected resource path or list of paths.");
 }

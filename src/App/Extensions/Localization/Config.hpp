@@ -9,8 +9,8 @@ struct LocalizationConfig : ExtensionConfig
     bool IsDefined() override;
     void LoadYAML(const YAML::Node& aNode) override;
 
-    static bool ReadOptions(const YAML::Node& aNode, Core::Map<Red::CName, Core::Vector<std::string>>& aOptions,
-                            Red::CName& aFallback, Core::Vector<std::string>& aIssues);
+    void ReadOptions(const YAML::Node& aNode, Core::Map<Red::CName, Core::Vector<std::string>>& aOptions,
+                     Red::CName& aFallback);
 
     Red::CName fallback;
     Core::Map<Red::CName, Core::Vector<std::string>> onscreens;

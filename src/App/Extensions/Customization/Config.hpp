@@ -15,6 +15,6 @@ struct CustomizationConfig : ExtensionConfig
     Core::Vector<std::string> femaleOptions;
 
 private:
-    bool ReadOptions(const YAML::Node& aNode, Core::Vector<std::string>& aOptions);
+    void ReadOptions(const YAML::Node& aNode, Core::Vector<std::string>& aOptions);
 };
 }

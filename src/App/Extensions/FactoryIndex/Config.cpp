@@ -12,37 +12,33 @@ bool App::FactoryIndexConfig::IsDefined()
 
 void App::FactoryIndexConfig::LoadYAML(const YAML::Node& aNode)
 {
-    const auto& factoriesNode = aNode[FactoryIndexNodeKey];
+    const auto& rootNode = aNode[FactoryIndexNodeKey];
 
-    if (!factoriesNode.IsDefined())
+    if (!rootNode.IsDefined() || rootNode.IsNull())
+    {
         return;
+    }
 
-    bool malformed = false;
-
-    switch (factoriesNode.Type())
+    if (rootNode.IsScalar())
     {
-    case YAML::NodeType::Sequence:
+        factories.emplace_back(rootNode.Scalar());
+    }
+    else if (rootNode.IsSequence())
     {
-        for (const auto& pathNode : factoriesNode)
+        for (const auto& pathNode : rootNode)
         {
             if (pathNode.IsScalar())
+            {
                 factories.emplace_back(pathNode.Scalar());
+            }
             else
-                malformed = true;
+            {
+                AddIssue(pathNode, "Factory entry must be a resource path.");
+            }
         }
-        break;
     }
-    case YAML::NodeType::Scalar:
+    else
     {
-        factories.emplace_back(factoriesNode.Scalar());
-        break;
+        AddIssue(rootNode, "Factory config must contain a resource path or list of paths.");
     }
-    default:
-    {
-        malformed = true;
-    }
-    }
-
-    if (malformed)
-        issues.emplace_back("Bad format. Expected resource path or list of paths.");
 }

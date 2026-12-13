@@ -8,329 +8,426 @@ bool App::WorldStreamingConfig::IsDefined()
 
 void App::WorldStreamingConfig::LoadYAML(const YAML::Node& aNode)
 {
-    const auto& streamingNode = aNode["streaming"];
+    const auto& rootNode = aNode["streaming"];
 
-    if (!streamingNode.IsDefined())
-        return;
-
+    if (!rootNode.IsDefined() || rootNode.IsNull())
     {
-        const auto& blocksNode = streamingNode["blocks"];
-        if (blocksNode.IsDefined() && blocksNode.IsSequence())
+        return;
+    }
+
+    if (!rootNode.IsMap())
+    {
+        AddIssue(rootNode, "Streaming config must be a map.");
+        return;
+    }
+
+    LoadBlocks(rootNode["blocks"]);
+    LoadSectors(rootNode["sectors"]);
+}
+
+void App::WorldStreamingConfig::LoadBlocks(const YAML::Node& aNode)
+{
+    if (!aNode.IsDefined() || aNode.IsNull())
+    {
+        return;
+    }
+
+    if (aNode.IsSequence())
+    {
+        for (const auto& pathNode : aNode)
         {
-            for (const auto& pathNode : blocksNode)
+            if (pathNode.IsScalar())
             {
-                if (pathNode.IsScalar())
-                {
-                    blocks.emplace_back(pathNode.Scalar());
-                }
+                blocks.emplace_back(pathNode.Scalar());
+            }
+            else
+            {
+                AddIssue(pathNode, "Streaming block must be a resource path.");
             }
         }
     }
-
+    else
     {
-        const auto& sectorsNode = streamingNode["sectors"];
-        if (sectorsNode.IsDefined() && sectorsNode.IsSequence())
+        AddIssue(aNode, "Streaming blocks config must contain a list of resource path.");
+    }
+}
+
+void App::WorldStreamingConfig::LoadSectors(const YAML::Node& aNode)
+{
+    if (!aNode.IsDefined() || aNode.IsNull())
+    {
+        return;
+    }
+
+    if (!aNode.IsSequence())
+    {
+        AddIssue(aNode, "Streaming sectors config must contain a list of definitions.");
+        return;
+    }
+
+    for (size_t sectorIndex = 0, sectorCount = aNode.size(); sectorIndex < sectorCount; ++sectorIndex)
+    {
+        const auto& sectorNode = aNode[sectorIndex];
+
+        if (sectorNode.IsNull())
         {
-            for (size_t sectorIndex = 0, sectorCount = sectorsNode.size(); sectorIndex < sectorCount; ++sectorIndex)
+            continue;
+        }
+
+        if (!sectorNode.IsMap())
+        {
+            AddIssue(sectorNode, "Streaming sector definition must be a map.");
+            continue;
+        }
+
+        WorldSectorMod sectorData{};
+        sectorData.mod = name;
+
+        {
+            const auto& pathNode = sectorNode["path"];
+
+            if (!pathNode.IsDefined())
             {
-                const auto& sectorNode = sectorsNode[sectorIndex];
+                AddIssue(sectorNode, "Streaming sector definition must define a sector path.");
+                continue;
+            }
 
-                if (!sectorNode.IsMap())
+            if (!pathNode.IsScalar() || pathNode.Scalar().empty())
+            {
+                AddIssue(pathNode, "Streaming sector path must be a resource path.");
+                continue;
+            }
+
+            sectorData.path = pathNode.Scalar();
+        }
+
+        {
+            const auto& countNode = sectorNode["expectedNodes"];
+
+            if (!countNode.IsDefined())
+            {
+                AddIssue(sectorNode, "Streaming sector definition must define expected nodes count.");
+                continue;
+            }
+
+            if (!countNode.IsScalar())
+            {
+                AddIssue(countNode, "Streaming sector expected nodes count must be a positive number.");
+                continue;
+            }
+
+            if (!ParseInt(countNode.Scalar(), sectorData.expectedNodes))
+            {
+                AddIssue(countNode, "Streaming sector expected nodes count must be a positive number.");
+                continue;
+            }
+
+            if (sectorData.expectedNodes <= 0)
+            {
+                AddIssue(countNode, "Streaming sector expected nodes count must be a positive number.");
+                continue;
+            }
+        }
+
+        {
+            const auto& deletionsNode = sectorNode["nodeDeletions"];
+
+            if (deletionsNode.IsDefined() && !deletionsNode.IsNull())
+            {
+                if (deletionsNode.IsSequence())
                 {
-                    issues.push_back(std::format("Invalid sector definition at index #{}.", sectorIndex));
-                    continue;
-                }
-
-                WorldSectorMod sectorData{};
-                sectorData.mod = name;
-
-                {
-                    const auto& pathNode = sectorNode["path"];
-
-                    if (!pathNode.IsDefined())
+                    for (const auto& deletionNode : deletionsNode)
                     {
-                        issues.push_back(std::format("Sector definition at index #{} is missing path.", sectorIndex));
-                        continue;
-                    }
-
-                    if (!pathNode.IsScalar())
-                    {
-                        issues.push_back(std::format("Sector definition at index #{} has invalid path.", sectorIndex));
-                        continue;
-                    }
-
-                    sectorData.path = pathNode.Scalar();
-
-                    if (sectorData.path.empty())
-                    {
-                        issues.push_back(std::format("Sector definition at index #{} has invalid path.", sectorIndex));
-                        continue;
-                    }
-                }
-
-                {
-                    const auto& countNode = sectorNode["expectedNodes"];
-
-                    if (!countNode.IsDefined())
-                    {
-                        issues.push_back(std::format("Sector definition for \"{}\" is missing expected nodes count.",
-                                                     sectorData.path));
-                        continue;
-                    }
-
-                    if (!countNode.IsScalar())
-                    {
-                        issues.push_back(std::format("Sector definition for \"{}\" has invalid expected nodes count.",
-                                                     sectorData.path));
-                        continue;
-                    }
-
-                    if (!ParseInt(countNode.Scalar(), sectorData.expectedNodes))
-                    {
-                        issues.push_back(std::format("Sector definition for \"{}\" has invalid expected nodes count.",
-                                                     sectorData.path));
-                        continue;
-                    }
-
-                    if (sectorData.expectedNodes <= 0)
-                    {
-                        issues.push_back(std::format("Sector definition for \"{}\" has invalid expected nodes count.",
-                                                     sectorData.path));
-                        continue;
-                    }
-                }
-
-                // TODO: More errors
-
-                {
-                    const auto& deletionsNode = sectorNode["nodeDeletions"];
-
-                    if (deletionsNode.IsDefined() && deletionsNode.IsSequence())
-                    {
-                        for (const auto& deletionNode : deletionsNode)
+                        if (deletionNode.IsNull())
                         {
-                            if (!deletionNode.IsMap())
-                            {
-                                continue;
-                            }
+                            continue;
+                        }
 
+                        if (!deletionNode.IsMap())
+                        {
+                            AddIssue(deletionNode, "Streaming sector deletion must be a map.");
+                            continue;
+                        }
+
+                        WorldNodeDeletion deletionData{};
+
+                        {
                             const auto& typeNode = deletionNode["type"];
 
-                            if (!typeNode.IsDefined() || !typeNode.IsScalar())
+                            if (!typeNode.IsDefined())
                             {
+                                AddIssue(deletionNode, "Streaming sector deletion must define a node type.");
                                 continue;
                             }
 
+                            if (!typeNode.IsScalar() || typeNode.Scalar().empty())
+                            {
+                                AddIssue(typeNode, "Streaming node type must be a string.");
+                                continue;
+                            }
+
+                            deletionData.nodeType = typeNode.Scalar().data();
+                        }
+
+                        {
                             const auto& indexNode = deletionNode["index"];
 
-                            if (!indexNode.IsDefined() || !indexNode.IsScalar())
+                            if (!indexNode.IsDefined())
                             {
+                                AddIssue(deletionNode, "Streaming sector deletion must define a node index.");
                                 continue;
                             }
 
-                            WorldNodeDeletion deletionData{};
-                            deletionData.nodeType = typeNode.Scalar().data();
+                            if (!indexNode.IsScalar() || indexNode.Scalar().empty())
+                            {
+                                AddIssue(indexNode, "Streaming node index must be a positive number.");
+                                continue;
+                            }
 
                             if (!ParseInt(indexNode.Scalar(), deletionData.nodeIndex))
                             {
+                                AddIssue(indexNode, "Streaming node index must be a positive number.");
                                 continue;
                             }
 
                             if (deletionData.nodeIndex < 0 || deletionData.nodeIndex >= sectorData.expectedNodes)
                             {
+                                AddIssue(indexNode, "Streaming node index must be a positive number "
+                                                    "not exceeding expected number of nodes.");
                                 continue;
                             }
-
-                            ParseSubDeletions(deletionNode["actorDeletions"], deletionNode["expectedActors"],
-                                              deletionData.elementDeletions, deletionData.expectedElements);
-                            ParseSubDeletions(deletionNode["instanceDeletions"], deletionNode["expectedInstances"],
-                                              deletionData.elementDeletions, deletionData.expectedElements);
-
-                            sectorData.nodeDeletions.emplace_back(std::move(deletionData));
                         }
+
+                        ParseSubDeletions(deletionNode["actorDeletions"], deletionNode["expectedActors"],
+                                          deletionData.elementDeletions, deletionData.expectedElements);
+                        ParseSubDeletions(deletionNode["instanceDeletions"], deletionNode["expectedInstances"],
+                                          deletionData.elementDeletions, deletionData.expectedElements);
+
+                        sectorData.nodeDeletions.emplace_back(std::move(deletionData));
                     }
                 }
-
+                else
                 {
-                    const auto& mutationsNode = sectorNode["nodeMutations"];
-
-                    if (mutationsNode.IsDefined() && mutationsNode.IsSequence())
-                    {
-                        for (const auto& mutationNode : mutationsNode)
-                        {
-                            if (!mutationNode.IsMap())
-                            {
-                                continue;
-                            }
-
-                            WorldNodeMutation mutationData{};
-
-                            {
-                                const auto& typeNode = mutationNode["type"];
-
-                                if (!typeNode.IsDefined() || !typeNode.IsScalar())
-                                {
-                                    continue;
-                                }
-
-                                mutationData.nodeType = typeNode.Scalar().data();
-                            }
-
-                            {
-                                const auto& indexNode = mutationNode["index"];
-
-                                if (!indexNode.IsDefined() || !indexNode.IsScalar())
-                                {
-                                    continue;
-                                }
-
-                                if (!ParseInt(indexNode.Scalar(), mutationData.nodeIndex))
-                                {
-                                    continue;
-                                }
-
-                                if (mutationData.nodeIndex < 0 || mutationData.nodeIndex >= sectorData.expectedNodes)
-                                {
-                                    continue;
-                                }
-                            }
-
-                            {
-                                const auto& positionNode = mutationNode["position"];
-
-                                if (positionNode.IsDefined())
-                                {
-                                    if (!positionNode.IsSequence())
-                                    {
-                                        continue;
-                                    }
-
-                                    const auto positionValues = positionNode.as<std::vector<float>>();
-
-                                    if (positionValues.size() != 3 && positionValues.size() != 4)
-                                    {
-                                        continue;
-                                    }
-
-                                    mutationData.position.X = positionValues[0];
-                                    mutationData.position.Y = positionValues[1];
-                                    mutationData.position.Z = positionValues[2];
-                                    mutationData.position.W = 0;
-
-                                    mutationData.modifyPosition = true;
-                                }
-                            }
-
-                            {
-                                const auto& orientationNode = mutationNode["orientation"];
-
-                                if (orientationNode.IsDefined())
-                                {
-                                    if (!orientationNode.IsSequence())
-                                    {
-                                        continue;
-                                    }
-
-                                    const auto orientationValues = orientationNode.as<std::vector<float>>();
-
-                                    if (orientationValues.size() != 4)
-                                    {
-                                        continue;
-                                    }
-
-                                    mutationData.orientation.i = orientationValues[0];
-                                    mutationData.orientation.j = orientationValues[1];
-                                    mutationData.orientation.k = orientationValues[2];
-                                    mutationData.orientation.r = orientationValues[3];
-
-                                    mutationData.modifyOrientation = true;
-                                }
-                            }
-
-                            {
-                                const auto& scaleNode = mutationNode["scale"];
-
-                                if (scaleNode.IsDefined())
-                                {
-                                    if (!scaleNode.IsSequence())
-                                    {
-                                        continue;
-                                    }
-
-                                    const auto scaleValues = scaleNode.as<std::vector<float>>();
-
-                                    if (scaleValues.size() != 3)
-                                    {
-                                        continue;
-                                    }
-
-                                    mutationData.scale.X = scaleValues[0];
-                                    mutationData.scale.Y = scaleValues[1];
-                                    mutationData.scale.Z = scaleValues[2];
-
-                                    mutationData.modifyScale = true;
-                                }
-                            }
-
-                            {
-                                const auto& propertyNode = mutationNode["nbNodesUnderProxyDiff"];
-
-                                if (propertyNode.IsDefined())
-                                {
-                                    if (!propertyNode.IsScalar())
-                                    {
-                                        continue;
-                                    }
-
-                                    if (!ParseInt(propertyNode.Scalar(), mutationData.nbNodesUnderProxyDiff))
-                                    {
-                                        continue;
-                                    }
-
-                                    mutationData.modifyProxyNodes = true;
-                                }
-                            }
-
-                            ParseResource(mutationNode["resource"], mutationData.resourcePath, mutationData.modifyResource);
-                            ParseResource(mutationNode["mesh"], mutationData.resourcePath, mutationData.modifyResource);
-                            ParseResource(mutationNode["meshRef"], mutationData.resourcePath, mutationData.modifyResource);
-                            ParseResource(mutationNode["material"], mutationData.resourcePath, mutationData.modifyResource);
-                            ParseResource(mutationNode["effect"], mutationData.resourcePath, mutationData.modifyResource);
-                            ParseResource(mutationNode["entityTemplate"], mutationData.resourcePath, mutationData.modifyResource);
-
-                            ParseName(mutationNode["appearance"], mutationData.appearanceName, mutationData.modifyAppearance);
-                            ParseName(mutationNode["appearanceName"], mutationData.appearanceName, mutationData.modifyAppearance);
-                            ParseName(mutationNode["meshAppearance"], mutationData.appearanceName, mutationData.modifyAppearance);
-
-                            ParseRecordID(mutationNode["recordID"], mutationData.recordID, mutationData.modifyRecordID);
-                            ParseRecordID(mutationNode["recordId"], mutationData.recordID, mutationData.modifyRecordID);
-                            ParseRecordID(mutationNode["objectRecordId"], mutationData.recordID, mutationData.modifyRecordID);
-
-                            ParseSubMutations(mutationNode["actorMutations"], mutationNode["expectedActors"],
-                                              mutationData.elementMutations, mutationData.expectedElements);
-                            ParseSubMutations(mutationNode["instanceMutations"], mutationNode["expectedInstances"],
-                                              mutationData.elementMutations, mutationData.expectedElements);
-
-                            sectorData.nodeMutations.emplace_back(std::move(mutationData));
-                        }
-                    }
+                    AddIssue(deletionsNode, "Streaming sector deletions must be a list of definitions.");
                 }
-
-                if (sectorData.nodeDeletions.empty() && sectorData.nodeMutations.empty())
-                {
-                    continue;
-                }
-
-                sectors.emplace_back(std::move(sectorData));
             }
         }
+
+        {
+            const auto& mutationsNode = sectorNode["nodeMutations"];
+
+            if (mutationsNode.IsDefined() && mutationsNode.IsSequence())
+            {
+                for (const auto& mutationNode : mutationsNode)
+                {
+                    if (mutationNode.IsNull())
+                    {
+                        continue;
+                    }
+
+                    if (!mutationNode.IsMap())
+                    {
+                        AddIssue(mutationNode, "Streaming sector mutation must be a map.");
+                        continue;
+                    }
+
+                    WorldNodeMutation mutationData{};
+
+                    {
+                        const auto& typeNode = mutationNode["type"];
+
+                        if (!typeNode.IsDefined())
+                        {
+                            AddIssue(mutationNode, "Streaming sector mutation must define a node type.");
+                            continue;
+                        }
+
+                        if (!typeNode.IsScalar() || typeNode.Scalar().empty())
+                        {
+                            AddIssue(typeNode, "Streaming node type must be a string.");
+                            continue;
+                        }
+
+                        mutationData.nodeType = typeNode.Scalar().data();
+                    }
+
+                    {
+                        const auto& indexNode = mutationNode["index"];
+
+                        if (!indexNode.IsDefined())
+                        {
+                            AddIssue(mutationNode, "Streaming sector mutation must define a node index.");
+                            continue;
+                        }
+
+                        if (!indexNode.IsScalar() || indexNode.Scalar().empty())
+                        {
+                            AddIssue(indexNode, "Streaming node index must be a positive number.");
+                            continue;
+                        }
+
+                        if (!ParseInt(indexNode.Scalar(), mutationData.nodeIndex))
+                        {
+                            AddIssue(indexNode, "Streaming node index must be a positive number.");
+                            continue;
+                        }
+
+                        if (mutationData.nodeIndex < 0 || mutationData.nodeIndex >= sectorData.expectedNodes)
+                        {
+                            AddIssue(indexNode, "Streaming node index must be a positive number "
+                                                "not exceeding expected number of nodes.");
+                            continue;
+                        }
+                    }
+
+                    {
+                        const auto& positionNode = mutationNode["position"];
+
+                        if (positionNode.IsDefined())
+                        {
+                            if (!positionNode.IsSequence())
+                            {
+                                AddIssue(positionNode, "Streaming node position must be a 3- or 4-component vector.");
+                                continue;
+                            }
+
+                            const auto positionValues = positionNode.as<std::vector<float>>();
+
+                            if (positionValues.size() != 3 && positionValues.size() != 4)
+                            {
+                                AddIssue(positionNode, "Streaming node position must be a 3- or 4-component vector.");
+                                continue;
+                            }
+
+                            mutationData.position.X = positionValues[0];
+                            mutationData.position.Y = positionValues[1];
+                            mutationData.position.Z = positionValues[2];
+                            mutationData.position.W = 0;
+
+                            mutationData.modifyPosition = true;
+                        }
+                    }
+
+                    {
+                        const auto& orientationNode = mutationNode["orientation"];
+
+                        if (orientationNode.IsDefined())
+                        {
+                            if (!orientationNode.IsSequence())
+                            {
+                                AddIssue(orientationNode, "Streaming node orientation must be a quaternion.");
+                                continue;
+                            }
+
+                            const auto orientationValues = orientationNode.as<std::vector<float>>();
+
+                            if (orientationValues.size() != 4)
+                            {
+                                AddIssue(orientationNode, "Streaming node orientation must be a quaternion.");
+                                continue;
+                            }
+
+                            mutationData.orientation.i = orientationValues[0];
+                            mutationData.orientation.j = orientationValues[1];
+                            mutationData.orientation.k = orientationValues[2];
+                            mutationData.orientation.r = orientationValues[3];
+
+                            mutationData.modifyOrientation = true;
+                        }
+                    }
+
+                    {
+                        const auto& scaleNode = mutationNode["scale"];
+
+                        if (scaleNode.IsDefined())
+                        {
+                            if (!scaleNode.IsSequence())
+                            {
+                                AddIssue(scaleNode, "Streaming node scale must be a 3-component vector.");
+                                continue;
+                            }
+
+                            const auto scaleValues = scaleNode.as<std::vector<float>>();
+
+                            if (scaleValues.size() != 3)
+                            {
+                                AddIssue(scaleNode, "Streaming node scale must be a 3-component vector.");
+                                continue;
+                            }
+
+                            mutationData.scale.X = scaleValues[0];
+                            mutationData.scale.Y = scaleValues[1];
+                            mutationData.scale.Z = scaleValues[2];
+
+                            mutationData.modifyScale = true;
+                        }
+                    }
+
+                    {
+                        const auto& propertyNode = mutationNode["nbNodesUnderProxyDiff"];
+
+                        if (propertyNode.IsDefined())
+                        {
+                            if (!propertyNode.IsScalar())
+                            {
+                                AddIssue(propertyNode, "Streaming node proxy count diff must be a number.");
+                                continue;
+                            }
+
+                            if (!ParseInt(propertyNode.Scalar(), mutationData.nbNodesUnderProxyDiff))
+                            {
+                                AddIssue(propertyNode, "Streaming node proxy count diff must be a number.");
+                                continue;
+                            }
+
+                            mutationData.modifyProxyNodes = true;
+                        }
+                    }
+
+                    ParseResource(mutationNode["resource"], mutationData.resourcePath, mutationData.modifyResource);
+                    ParseResource(mutationNode["mesh"], mutationData.resourcePath, mutationData.modifyResource);
+                    ParseResource(mutationNode["meshRef"], mutationData.resourcePath, mutationData.modifyResource);
+                    ParseResource(mutationNode["material"], mutationData.resourcePath, mutationData.modifyResource);
+                    ParseResource(mutationNode["effect"], mutationData.resourcePath, mutationData.modifyResource);
+                    ParseResource(mutationNode["entityTemplate"], mutationData.resourcePath, mutationData.modifyResource);
+
+                    ParseName(mutationNode["appearance"], mutationData.appearanceName, mutationData.modifyAppearance);
+                    ParseName(mutationNode["appearanceName"], mutationData.appearanceName, mutationData.modifyAppearance);
+                    ParseName(mutationNode["meshAppearance"], mutationData.appearanceName, mutationData.modifyAppearance);
+
+                    ParseRecordID(mutationNode["recordID"], mutationData.recordID, mutationData.modifyRecordID);
+                    ParseRecordID(mutationNode["recordId"], mutationData.recordID, mutationData.modifyRecordID);
+                    ParseRecordID(mutationNode["objectRecordId"], mutationData.recordID, mutationData.modifyRecordID);
+
+                    ParseSubMutations(mutationNode["actorMutations"], mutationNode["expectedActors"],
+                                      mutationData.elementMutations, mutationData.expectedElements);
+                    ParseSubMutations(mutationNode["instanceMutations"], mutationNode["expectedInstances"],
+                                      mutationData.elementMutations, mutationData.expectedElements);
+
+                    sectorData.nodeMutations.emplace_back(std::move(mutationData));
+                }
+            }
+        }
+
+        if (sectorData.nodeDeletions.empty() && sectorData.nodeMutations.empty())
+        {
+            continue;
+        }
+
+        sectors.emplace_back(std::move(sectorData));
     }
 }
 
 bool App::WorldStreamingConfig::ParseResource(const YAML::Node& aNode, Red::ResourcePath& aValue, bool& aFlag)
 {
-    if (!aNode.IsDefined() || !aNode.IsScalar())
+    if (!aNode.IsDefined())
     {
+        return false;
+    }
+
+    if (!aNode.IsScalar())
+    {
+        AddIssue(aNode, "The value must be a resource path.");
         return false;
     }
 
@@ -342,8 +439,14 @@ bool App::WorldStreamingConfig::ParseResource(const YAML::Node& aNode, Red::Reso
 
 bool App::WorldStreamingConfig::ParseName(const YAML::Node& aNode, Red::CName& aValue, bool& aFlag)
 {
-    if (!aNode.IsDefined() || !aNode.IsScalar())
+    if (!aNode.IsDefined())
     {
+        return false;
+    }
+
+    if (!aNode.IsScalar())
+    {
+        AddIssue(aNode, "The value must be a name.");
         return false;
     }
 
@@ -355,8 +458,14 @@ bool App::WorldStreamingConfig::ParseName(const YAML::Node& aNode, Red::CName& a
 
 bool App::WorldStreamingConfig::ParseRecordID(const YAML::Node& aNode, Red::TweakDBID& aValue, bool& aFlag)
 {
-    if (!aNode.IsDefined() || !aNode.IsScalar())
+    if (!aNode.IsDefined())
     {
+        return false;
+    }
+
+    if (!aNode.IsScalar())
+    {
+        AddIssue(aNode, "The value must be a TweakDBID.");
         return false;
     }
 
@@ -370,23 +479,32 @@ bool App::WorldStreamingConfig::ParseSubDeletions(const YAML::Node& aDeletionsNo
                                                   Core::Vector<WorldNodeElementDeletion>& aDeletions,
                                                   int64_t& aExpectedCount)
 {
-    if (!aDeletionsNode.IsDefined() || !aDeletionsNode.IsSequence())
+    if (!aDeletionsNode.IsDefined() || aDeletionsNode.IsNull())
     {
+        return false;
+    }
+
+    if (!aDeletionsNode.IsSequence())
+    {
+        AddIssue(aDeletionsNode, "Streaming sector sub-element deletions must be a list.");
         return false;
     }
 
     if (!aCountNode.IsDefined() || !aCountNode.IsScalar())
     {
+        AddIssue(aDeletionsNode, "Streaming sector sub-element deletions must define an expected element count.");
         return false;
     }
 
     if (!ParseInt(aCountNode.Scalar(), aExpectedCount))
     {
+        AddIssue(aCountNode, "Expected sector sub-element count must be a positive number.");
         return false;
     }
 
     if (aExpectedCount <= 0)
     {
+        AddIssue(aCountNode, "Expected sector sub-element count must be a positive number.");
         return false;
     }
 
@@ -398,6 +516,7 @@ bool App::WorldStreamingConfig::ParseSubDeletions(const YAML::Node& aDeletionsNo
         {
             if (!ParseInt(elementDeletionNode.Scalar(), deletionData.elementIndex))
             {
+                AddIssue(aCountNode, "Streaming sector sub-element deletion entry must be a number.");
                 aDeletions.clear();
                 return false;
             }
@@ -422,9 +541,15 @@ bool App::WorldStreamingConfig::ParseSubDeletions(const YAML::Node& aDeletionsNo
                 return false;
             }
         }
+        else
+        {
+            AddIssue(aCountNode, "Streaming sector sub-element deletion entry must be a positive number.");
+        }
 
         if (deletionData.elementIndex < 0 || deletionData.elementIndex >= aExpectedCount)
         {
+            AddIssue(aCountNode, "Streaming sector sub-element deletion entry must be a positive number "
+                                 "not exceeding expected number of elements.");
             aDeletions.clear();
             return false;
         }
@@ -439,30 +564,45 @@ bool App::WorldStreamingConfig::ParseSubMutations(const YAML::Node& aMutationsNo
                                                   Core::Vector<App::WorldNodeElementMutation>& aMutations,
                                                   int64_t& aExpectedCount)
 {
-    if (!aMutationsNode.IsDefined() || !aMutationsNode.IsSequence())
+    if (!aMutationsNode.IsDefined() || aMutationsNode.IsNull())
     {
+        return false;
+    }
+
+    if (!aMutationsNode.IsSequence())
+    {
+        AddIssue(aMutationsNode, "Streaming sector sub-element mutations must be a list.");
         return false;
     }
 
     if (!aCountNode.IsDefined() || !aCountNode.IsScalar())
     {
+        AddIssue(aMutationsNode, "Streaming sector sub-element mutations must define an expected element count.");
         return false;
     }
 
     if (!ParseInt(aCountNode.Scalar(), aExpectedCount))
     {
+        AddIssue(aCountNode, "Expected sector sub-element count must be a positive number.");
         return false;
     }
 
     if (aExpectedCount <= 0)
     {
+        AddIssue(aCountNode, "Expected sector sub-element count must be a positive number.");
         return false;
     }
 
     for (const auto& mutationNode : aMutationsNode)
     {
+        if (mutationNode.IsNull())
+        {
+            continue;
+        }
+
         if (!mutationNode.IsMap())
         {
+            AddIssue(mutationNode, "Streaming sector sub-element mutation must be a map.");
             continue;
         }
 
@@ -471,18 +611,28 @@ bool App::WorldStreamingConfig::ParseSubMutations(const YAML::Node& aMutationsNo
         {
             const auto& indexNode = mutationNode["index"];
 
-            if (!indexNode.IsScalar())
+            if (!indexNode.IsDefined())
             {
+                AddIssue(mutationNode, "Streaming sector sub-element mutation must define a node index.");
+                continue;
+            }
+
+            if (!indexNode.IsScalar() || indexNode.Scalar().empty())
+            {
+                AddIssue(indexNode, "Streaming node index must be a positive number.");
                 continue;
             }
 
             if (!ParseInt(indexNode.Scalar(), mutationData.elementIndex))
             {
+                AddIssue(indexNode, "Streaming node index must be a positive number.");
                 continue;
             }
 
             if (mutationData.elementIndex < 0 || mutationData.elementIndex >= aExpectedCount)
             {
+                AddIssue(indexNode, "Streaming node index must be a positive number "
+                                    "not exceeding expected number of nodes.");
                 continue;
             }
         }
@@ -494,13 +644,15 @@ bool App::WorldStreamingConfig::ParseSubMutations(const YAML::Node& aMutationsNo
             {
                 if (!positionNode.IsSequence())
                 {
+                    AddIssue(positionNode, "Streaming node position must be a 3- or 4-component vector.");
                     continue;
                 }
 
                 const auto positionValues = positionNode.as<std::vector<float>>();
 
-                if (positionValues.size() != 4)
+                if (positionValues.size() != 3 && positionValues.size() != 4)
                 {
+                    AddIssue(positionNode, "Streaming node position must be a 3- or 4-component vector.");
                     continue;
                 }
 
@@ -520,6 +672,7 @@ bool App::WorldStreamingConfig::ParseSubMutations(const YAML::Node& aMutationsNo
             {
                 if (!orientationNode.IsSequence())
                 {
+                    AddIssue(orientationNode, "Streaming node orientation must be a quaternion.");
                     continue;
                 }
 
@@ -527,6 +680,7 @@ bool App::WorldStreamingConfig::ParseSubMutations(const YAML::Node& aMutationsNo
 
                 if (orientationValues.size() != 4)
                 {
+                    AddIssue(orientationNode, "Streaming node orientation must be a quaternion.");
                     continue;
                 }
 
@@ -546,6 +700,7 @@ bool App::WorldStreamingConfig::ParseSubMutations(const YAML::Node& aMutationsNo
             {
                 if (!scaleNode.IsSequence())
                 {
+                    AddIssue(scaleNode, "Streaming node scale must be a 3-component vector.");
                     continue;
                 }
 
@@ -553,6 +708,7 @@ bool App::WorldStreamingConfig::ParseSubMutations(const YAML::Node& aMutationsNo
 
                 if (scaleValues.size() != 3)
                 {
+                    AddIssue(scaleNode, "Streaming node scale must be a 3-component vector.");
                     continue;
                 }
 
@@ -565,11 +721,12 @@ bool App::WorldStreamingConfig::ParseSubMutations(const YAML::Node& aMutationsNo
         }
 
         if (!mutationData.modifyPosition && !mutationData.modifyOrientation && !mutationData.modifyScale)
+        {
             continue;
+        }
 
         aMutations.push_back(mutationData);
     }
 
     return true;
-
 }

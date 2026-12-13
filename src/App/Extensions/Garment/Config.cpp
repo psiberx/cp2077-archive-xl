@@ -8,32 +8,45 @@ bool App::GarmentOverrideConfig::IsDefined()
 
 void App::GarmentOverrideConfig::LoadYAML(const YAML::Node& aNode)
 {
-    const auto& overridesNode = aNode["overrides"];
+    const auto& rootNode = aNode["overrides"];
 
-    if (!overridesNode.IsDefined())
-        return;
-
-    const auto& tagsNode = overridesNode["tags"];
-
-    if (!tagsNode.IsDefined())
-        return;
-
-    if (!tagsNode.IsMap())
+    if (!rootNode.IsDefined() || rootNode.IsNull())
     {
-        issues.emplace_back("Bad format. Expected list of tags.");
         return;
     }
 
-    bool malformed = false;
+    if (!rootNode.IsMap())
+    {
+        AddIssue(rootNode, "Overrides config must be a map.");
+        return;
+    }
+
+    const auto& tagsNode = rootNode["tags"];
+
+    if (!tagsNode.IsDefined() || tagsNode.IsNull())
+    {
+        return;
+    }
+
+    if (!tagsNode.IsMap())
+    {
+        AddIssue(tagsNode, "Override tags config must be a map.");
+        return;
+    }
 
     for (const auto& tagNode : tagsNode)
     {
         const auto& tagName = tagNode.first.Scalar();
         const auto& componentsNode = tagNode.second;
 
+        if (componentsNode.IsNull())
+        {
+            continue;
+        }
+
         if (!componentsNode.IsMap())
         {
-            malformed = true;
+            AddIssue(componentsNode, "Override tag definition must be a map.");
             continue;
         }
 
@@ -44,64 +57,60 @@ void App::GarmentOverrideConfig::LoadYAML(const YAML::Node& aNode)
             const auto& componentName = componentNode.first.Scalar();
             const auto& chunksNode = componentNode.second;
 
+            if (chunksNode.IsNull())
+            {
+                continue;
+            }
+
             switch (chunksNode.Type())
             {
-                case YAML::NodeType::Map:
+            case YAML::NodeType::Map:
+            {
+                for (const auto& op : {std::pair{"hide", false}, {"show", true}})
                 {
-                    bool success = false;
-                    for (const auto& op : {std::pair{"hide", false}, {"show", true}})
+                    const auto& opNode = chunksNode[op.first];
+                    if (opNode.IsDefined())
                     {
-                        const auto& opNode = chunksNode[op.first];
-                        if (opNode.IsDefined())
+                        if (opNode.IsSequence())
                         {
-                            if (opNode.IsSequence())
-                            {
-                                const auto mask = opNode.as<std::vector<uint8_t>>();
-                                tagDefinition.emplace(componentName.data(), ChunkMask(op.second, mask));
-                                success = true;
-                            }
-                            else if (opNode.IsScalar())
-                            {
-                                const auto mask = opNode.as<uint64_t>();
-                                tagDefinition.emplace(componentName.data(), ChunkMask(op.second, mask));
-                                success = true;
-                            }
-                            else
-                            {
-                                malformed = true;
-                            }
-                            break;
+                            const auto mask = opNode.as<std::vector<uint8_t>>();
+                            tagDefinition.emplace(componentName.data(), ChunkMask(op.second, mask));
                         }
+                        else if (opNode.IsScalar())
+                        {
+                            const auto mask = opNode.as<uint64_t>();
+                            tagDefinition.emplace(componentName.data(), ChunkMask(op.second, mask));
+                        }
+                        else
+                        {
+                            AddIssue(opNode, "Override component entry must be a chunk mask "
+                                             "(bit mask integer or list of chunks).");
+                        }
+                        break;
                     }
-                    if (!success)
-                    {
-                        malformed = true;
-                    }
-                    break;
                 }
-                case YAML::NodeType::Sequence:
+                break;
+            }
+            case YAML::NodeType::Sequence:
+            {
+                const auto mask = chunksNode.as<std::vector<uint8_t>>();
+                tagDefinition.emplace(componentName.data(), mask);
+                break;
+            }
+            case YAML::NodeType::Scalar:
+            {
+                uint64_t mask;
+                if (ParseInt(chunksNode.Scalar(), mask))
                 {
-                    const auto mask = chunksNode.as<std::vector<uint8_t>>();
                     tagDefinition.emplace(componentName.data(), mask);
-                    break;
                 }
-                case YAML::NodeType::Scalar:
+                else
                 {
-                    uint64_t mask;
-                    if (ParseInt(chunksNode.Scalar(), mask))
-                    {
-                        tagDefinition.emplace(componentName.data(), mask);
-                    }
-                    else
-                    {
-                        malformed = true;
-                    }
-                    break;
+                    AddIssue(chunksNode, "Override component entry must be a chunk mask "
+                                         "(bit mask integer or list of chunks).");
                 }
-                default:
-                {
-                    malformed = true;
-                }
+                break;
+            }
             }
         }
 
@@ -109,10 +118,5 @@ void App::GarmentOverrideConfig::LoadYAML(const YAML::Node& aNode)
         {
             tags.emplace(tagName, std::move(tagDefinition));
         }
-    }
-
-    if (malformed)
-    {
-        issues.emplace_back("Bad format. Expected list of tags.");
     }
 }

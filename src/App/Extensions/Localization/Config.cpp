@@ -19,41 +19,44 @@ void App::LocalizationConfig::LoadYAML(const YAML::Node& aNode)
 {
     const auto& rootNode = aNode[LocalizationNodeKey];
 
-    if (!rootNode.IsDefined())
-        return;
-
-    bool malformed = false;
-
-    if (!ReadOptions(rootNode[OnScreensNodeKey], onscreens, fallback, issues))
-        malformed = true;
-
-    if (!ReadOptions(rootNode[SubtitlesNodeKey], subtitles, fallback, issues))
-        malformed = true;
-
-    if (!ReadOptions(rootNode[LipMapsNodeKey], lipmaps, fallback, issues))
-        malformed = true;
-
-    if (!ReadOptions(rootNode[VoiceOverMapsNodeKey], vomaps, fallback, issues))
-        malformed = true;
-
-    const auto& extendNode = rootNode["extend"];
-    if (extendNode.IsDefined() && extendNode.IsScalar())
+    if (!rootNode.IsDefined() || rootNode.IsNull())
     {
-        extend = extendNode.Scalar();
+        return;
     }
 
-    if (malformed)
-        issues.emplace_back("Bad format. Expected resource path or list of paths.");
+    if (!rootNode.IsMap())
+    {
+        AddIssue(rootNode, "Localization config must be a map.");
+        return;
+    }
+
+    ReadOptions(rootNode[OnScreensNodeKey], onscreens, fallback);
+    ReadOptions(rootNode[SubtitlesNodeKey], subtitles, fallback);
+    ReadOptions(rootNode[LipMapsNodeKey], lipmaps, fallback);
+    ReadOptions(rootNode[VoiceOverMapsNodeKey], vomaps, fallback);
+
+    const auto& extendNode = rootNode["extend"];
+    if (extendNode.IsDefined() && !extendNode.IsNull())
+    {
+        if (extendNode.IsScalar())
+        {
+            extend = extendNode.Scalar();
+        }
+        else
+        {
+            AddIssue(extendNode, "Localization extend must be an .xl config name.");
+        }
+    }
 }
 
-bool App::LocalizationConfig::ReadOptions(const YAML::Node& aNode,
-                                        Core::Map<Red::CName, Core::Vector<std::string>>& aOptions,
-                                        Red::CName& aFallback, Core::Vector<std::string>& aIssues)
+void App::LocalizationConfig::ReadOptions(const YAML::Node& aNode,
+                                          Core::Map<Red::CName, Core::Vector<std::string>>& aOptions,
+                                          Red::CName& aFallback)
 {
-    if (!aNode.IsDefined())
-        return true;
-
-    bool malformed = false;
+    if (!aNode.IsDefined() || aNode.IsNull())
+    {
+        return;
+    }
 
     switch (aNode.Type())
     {
@@ -66,35 +69,39 @@ bool App::LocalizationConfig::ReadOptions(const YAML::Node& aNode,
 
             if (!Language::IsKnown(language))
             {
-                aIssues.emplace_back(std::format("Unknown language code \"{}\".", key));
+                AddIssue(it.first, "Unsupported language code \"{}\".", key);
                 continue;
             }
 
-            const auto& data = it.second;
+            const auto& itemsNode = it.second;
             auto paths = Core::Vector<std::string>();
 
-            if (data.IsSequence())
+            if (itemsNode.IsSequence())
             {
-                for (const auto& item : data)
+                for (const auto& itemNode : itemsNode)
                 {
-                    if (item.IsScalar())
-                        paths.emplace_back(item.Scalar());
+                    if (itemNode.IsScalar())
+                    {
+                        paths.emplace_back(itemNode.Scalar());
+                    }
                     else
-                        malformed = true;
+                    {
+                        AddIssue(itemNode, "Localization entry must be a resource path.");
+                    }
                 }
             }
-            else if (data.IsScalar())
+            else if (itemsNode.IsScalar())
             {
-                paths.emplace_back(data.Scalar());
+                paths.emplace_back(itemsNode.Scalar());
             }
             else
             {
-                malformed = true;
+                AddIssue(itemsNode, "Localization definition must contain a resource path or list of paths.");
             }
 
             if (!paths.empty())
             {
-                aOptions.insert({ language, paths });
+                aOptions.insert({language, paths});
 
                 if (!aFallback)
                 {
@@ -112,14 +119,18 @@ bool App::LocalizationConfig::ReadOptions(const YAML::Node& aNode,
         for (const auto& itemNode : aNode)
         {
             if (itemNode.IsScalar())
+            {
                 paths.emplace_back(itemNode.Scalar());
+            }
             else
-                malformed = true;
+            {
+                AddIssue(itemNode, "Localization entry must be a resource path.");
+            }
         }
 
         if (!paths.empty())
         {
-            aOptions.insert({ language, paths });
+            aOptions.insert({language, paths});
 
             if (!aFallback)
             {
@@ -140,11 +151,5 @@ bool App::LocalizationConfig::ReadOptions(const YAML::Node& aNode,
         }
         break;
     }
-    default:
-    {
-        malformed = true;
     }
-    }
-
-    return !malformed;
 }

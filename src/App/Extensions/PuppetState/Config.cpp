@@ -13,42 +13,46 @@ bool App::PuppetStateConfig::IsDefined()
 
 void App::PuppetStateConfig::LoadYAML(const YAML::Node& aNode)
 {
-    const auto& playerNode = aNode[PlayerNodeKey];
+    const auto& rootNode = aNode[PlayerNodeKey];
 
-    if (!playerNode.IsDefined())
-        return;
-
-    bool malformed = false;
-
-    const auto& bodyTypesNode = playerNode[BodyTypesNodeKey];
-
-    if (bodyTypesNode.IsDefined())
+    if (!rootNode.IsDefined() || rootNode.IsNull())
     {
-        switch (bodyTypesNode.Type())
-        {
-        case YAML::NodeType::Sequence:
-        {
-            for (const auto& itemNode : bodyTypesNode)
-            {
-                if (itemNode.IsScalar())
-                    bodyTypes.push_back(itemNode.Scalar());
-                else
-                    malformed = true;
-            }
-            break;
-        }
-        case YAML::NodeType::Scalar:
-        {
-            bodyTypes.push_back(bodyTypesNode.Scalar());
-            break;
-        }
-        default:
-        {
-            malformed = true;
-        }
-        }
+        return;
     }
 
-    if (malformed)
-        issues.emplace_back("Bad format. Expected body type name or list of names.");
+    if (!rootNode.IsMap())
+    {
+        AddIssue(rootNode, "Player config must be a map.");
+        return;
+    }
+
+    const auto& bodyTypesNode = rootNode[BodyTypesNodeKey];
+
+    if (!bodyTypesNode.IsDefined() || bodyTypesNode.IsNull())
+    {
+        return;
+    }
+
+    if (bodyTypesNode.IsScalar())
+    {
+        bodyTypes.emplace_back(bodyTypesNode.Scalar());
+    }
+    else if (bodyTypesNode.IsSequence())
+    {
+        for (const auto& pathNode : bodyTypesNode)
+        {
+            if (pathNode.IsScalar())
+            {
+                bodyTypes.emplace_back(pathNode.Scalar());
+            }
+            else
+            {
+                AddIssue(pathNode, "Body type entry must be a name.");
+            }
+        }
+    }
+    else
+    {
+        AddIssue(bodyTypesNode, "Body types config must contain a name or list of names.");
+    }
 }

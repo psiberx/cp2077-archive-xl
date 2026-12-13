@@ -77,6 +77,8 @@ struct WorldStreamingConfig : ExtensionConfig
 
     bool IsDefined() override;
     void LoadYAML(const YAML::Node& aNode) override;
+    void LoadBlocks(const YAML::Node& aNode);
+    void LoadSectors(const YAML::Node& aNode);
     bool ParseResource(const YAML::Node& aNode, Red::ResourcePath& aValue, bool& aFlag);
     bool ParseName(const YAML::Node& aNode, Red::CName& aValue, bool& aFlag);
     bool ParseRecordID(const YAML::Node& aNode, Red::TweakDBID& aValue, bool& aFlag);

@@ -41,6 +41,13 @@ struct ExtensionConfig
         issues.push_back(std::format(aFormat, std::forward<Args>(aArgs)...));
     }
 
+    template<typename... Args>
+    constexpr void AddIssue(const YAML::Node& aNode, std::format_string<Args...> aFormat, Args&&... aArgs)
+    {
+        issues.push_back(std::format("Line #{}: ", aNode.Mark().line) +
+                         std::format(aFormat, std::forward<Args>(aArgs)...));
+    }
+
     [[nodiscard]] bool HasIssues() const
     {
         return !issues.empty();

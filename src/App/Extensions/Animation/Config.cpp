@@ -20,24 +20,41 @@ void App::AnimationsConfig::LoadYAML(const YAML::Node& aNode)
 {
     const auto& animationsNode = aNode[AnimationsNodeKey];
 
-    if (!animationsNode.IsDefined())
-        return;
-
-    if (!animationsNode.IsSequence())
+    if (!animationsNode.IsDefined() || animationsNode.IsNull())
     {
-        issues.emplace_back("Bad format. Expected list of anim entries.");
         return;
     }
 
-    bool malformed = false;
-
-    for (const auto& entryNode : animationsNode)
+    if (!animationsNode.IsSequence())
     {
-        const auto& entityNode = entryNode[EntityNodeKey];
+        AddIssue(animationsNode, "Animations config must contain a list of definitions.");
+        return;
+    }
+
+    for (const auto& definitionNode : animationsNode)
+    {
+        if (definitionNode.IsNull())
+        {
+            continue;
+        }
+
+        if (!definitionNode.IsMap())
+        {
+            AddIssue(animationsNode, "Animation definition must be a map.");
+            return;
+        }
+
+        const auto& entityNode = definitionNode[EntityNodeKey];
 
         if (!entityNode.IsDefined())
         {
-            malformed = true;
+            AddIssue(definitionNode, "Animation definition must define an entity path.");
+            continue;
+        }
+
+        if (!entityNode.IsScalar() && !entityNode.IsSequence())
+        {
+            AddIssue(entityNode, "Animation entity must contain a resource path or list of paths.");
             continue;
         }
 
@@ -55,47 +72,89 @@ void App::AnimationsConfig::LoadYAML(const YAML::Node& aNode)
                 {
                     entry.entities.insert(pathNode.Scalar());
                 }
+                else
+                {
+                    AddIssue(pathNode, "Animation entity must be a resource path.");
+                }
             }
         }
 
         if (entry.entities.empty())
         {
-            malformed = true;
             continue;
         }
 
-        const auto& animSetNode = entryNode[AnimSetNodeKey];
-
-        if (!animSetNode.IsDefined() || !animSetNode.IsScalar())
         {
-            malformed = true;
-            continue;
-        }
+            const auto& animSetNode = definitionNode[AnimSetNodeKey];
 
-        entry.set = animSetNode.Scalar();
-
-        const auto& variablesNode = entryNode[VariablesNodeKey];
-        if (variablesNode.IsDefined() && variablesNode.IsSequence())
-        {
-            for (const auto& variableNode : variablesNode)
+            if (!animSetNode.IsDefined())
             {
-                if (variableNode.IsScalar())
+                AddIssue(definitionNode, "Animation definition must define a set path.");
+                continue;
+            }
+
+            if (!animSetNode.IsScalar())
+            {
+                AddIssue(animSetNode, "Animation set must be a resource path.");
+                continue;
+            }
+
+            entry.set = animSetNode.Scalar();
+        }
+
+        {
+            const auto& variablesNode = definitionNode[VariablesNodeKey];
+            if (variablesNode.IsDefined() && !variablesNode.IsNull())
+            {
+                if (variablesNode.IsSequence())
                 {
-                    entry.variables.push_back(variableNode.Scalar());
+                    for (const auto& variableNode : variablesNode)
+                    {
+                        if (variableNode.IsScalar())
+                        {
+                            entry.variables.push_back(variableNode.Scalar());
+                        }
+                        else
+                        {
+                            AddIssue(variableNode, "Animation var must be a name.");
+                        }
+                    }
+                }
+                else
+                {
+                    AddIssue(variablesNode, "Animation vars must contain a list of names.");
                 }
             }
         }
 
-        const auto& priorityNode = entryNode[PriorityNodeKey];
-        if (priorityNode.IsDefined() && priorityNode.IsScalar())
         {
-            ParseInt(priorityNode.Scalar(), entry.priority);
+            const auto& priorityNode = definitionNode[PriorityNodeKey];
+            if (priorityNode.IsDefined() && !priorityNode.IsNull())
+            {
+                if (priorityNode.IsScalar())
+                {
+                    ParseInt(priorityNode.Scalar(), entry.priority);
+                }
+                else
+                {
+                    AddIssue(priorityNode, "Animation priority must be a number.");
+                }
+            }
         }
 
-        const auto& componentNode = entryNode[ComponentNodeKey];
-        if (componentNode.IsDefined() && componentNode.IsScalar())
         {
-            entry.component = componentNode.Scalar();
+            const auto& componentNode = definitionNode[ComponentNodeKey];
+            if (componentNode.IsDefined() && !componentNode.IsNull())
+            {
+                if (componentNode.IsScalar())
+                {
+                    entry.component = componentNode.Scalar();
+                }
+                else
+                {
+                    AddIssue(componentNode, "Animation component must be a name.");
+                }
+            }
         }
 
         animations.emplace_back(std::move(entry));

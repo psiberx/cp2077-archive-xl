@@ -10,17 +10,27 @@ void App::ResourcePatchConfig::LoadYAML(const YAML::Node& aNode)
 {
     const auto& rootNode = aNode["resource"];
 
-    if (!rootNode.IsDefined() || !rootNode.IsMap())
+    if (!rootNode.IsDefined() || rootNode.IsNull())
+    {
         return;
+    }
+
+    if (!rootNode.IsMap())
+    {
+        AddIssue(rootNode, "Resource config must be a map.");
+        return;
+    }
 
     const auto& patchNode = rootNode["patch"];
 
-    if (!patchNode.IsDefined())
+    if (!patchNode.IsDefined() || patchNode.IsNull())
+    {
         return;
+    }
 
     if (!patchNode.IsMap() && !patchNode.IsSequence())
     {
-        AddIssue("Line #{}: Patch config must be a map or list.", patchNode.Mark().line);
+        AddIssue(patchNode, "Resource patch config must contain a map or list of patches.");
         return;
     }
 
@@ -32,17 +42,22 @@ void App::ResourcePatchConfig::LoadYAML(const YAML::Node& aNode)
 
         if (isSequence)
         {
+            if (entryNode.IsNull())
+            {
+                continue;
+            }
+
             const auto& sourceNode = entryNode["source"];
 
             if (!sourceNode.IsDefined())
             {
-                AddIssue("Line #{}: Patch definition must have a source path.", sourceNode.Mark().line);
+                AddIssue(sourceNode, "Resource patch definition must defone a source path.");
                 continue;
             }
 
             if (!sourceNode.IsScalar() || sourceNode.Scalar().empty())
             {
-                AddIssue("Line #{}: Patch source path must be a non-empty string.", sourceNode.Mark().line);
+                AddIssue(sourceNode, "Resource patch source must be a resource path.");
                 continue;
             }
 
@@ -51,9 +66,14 @@ void App::ResourcePatchConfig::LoadYAML(const YAML::Node& aNode)
         }
         else
         {
-            if (entryNode.first.Scalar().empty())
+            if (entryNode.second.IsNull())
             {
-                AddIssue("Line #{}: Patch source path must be a non-empty string.", entryNode.Mark().line);
+                continue;
+            }
+
+            if (!entryNode.first.IsScalar() || entryNode.first.Scalar().empty())
+            {
+                AddIssue(entryNode.first, "Resource patch source path must be a resource path.");
                 continue;
             }
 
@@ -78,21 +98,28 @@ void App::ResourcePatchConfig::LoadYAML(const YAML::Node& aNode)
         {
             for (const auto& targetNode : definitionNode)
             {
-                const auto& targetPathStr = targetNode.Scalar();
-                const auto& targetPath = Red::ResourcePath(targetPathStr.data());
-
-                if (targetPath)
+                if (targetNode.IsScalar())
                 {
-                    if (definitionNode.Tag() != "!exclude")
-                    {
-                        patchConfig.includes.insert(targetPath);
-                    }
-                    else
-                    {
-                        patchConfig.excludes.insert(targetPath);
-                    }
+                    const auto& targetPathStr = targetNode.Scalar();
+                    const auto& targetPath = Red::ResourcePath(targetPathStr.data());
 
-                    paths[targetPath] = targetPathStr;
+                    if (targetPath)
+                    {
+                        if (definitionNode.Tag() != "!exclude")
+                        {
+                            patchConfig.includes.insert(targetPath);
+                        }
+                        else
+                        {
+                            patchConfig.excludes.insert(targetPath);
+                        }
+
+                        paths[targetPath] = targetPathStr;
+                    }
+                }
+                else
+                {
+                    AddIssue(targetNode, "Resource patch entry must be a resource path.");
                 }
             }
         }
@@ -100,53 +127,99 @@ void App::ResourcePatchConfig::LoadYAML(const YAML::Node& aNode)
         {
             const auto& propsNode = definitionNode["props"];
             const auto& targetsNode = definitionNode["targets"];
-            const auto& orderNode = definitionNode["order"];
+
+            if (!propsNode.IsDefined())
+            {
+                AddIssue(definitionNode, "Resource patch definition must define props.");
+                continue;
+            }
+
+            if (!propsNode.IsSequence())
+            {
+                AddIssue(propsNode, "Resource patch props must be a list of names.");
+                continue;
+            }
+
+            if (!targetsNode.IsDefined())
+            {
+                AddIssue(definitionNode, "Resource patch definition must define targets.");
+                continue;
+            }
+
+            if (!targetsNode.IsSequence())
+            {
+                AddIssue(targetsNode, "Resource patch tagets must be a list of resource paths.");
+                continue;
+            }
 
             for (const auto& propNode : propsNode)
             {
-                const auto& propNameStr = propNode.Scalar();
-                const auto& propName = Red::CName(propNameStr.data());
-
-                if (propName)
+                if (propNode.IsScalar())
                 {
-                    patchConfig.props.insert(propName);
+                    const auto& propNameStr = propNode.Scalar();
+                    const auto& propName = Red::CName(propNameStr.data());
+
+                    if (propName)
+                    {
+                        patchConfig.props.insert(propName);
+                    }
+                }
+                else
+                {
+                    AddIssue(propNode, "Resource patch prop must be a name.");
                 }
             }
 
             for (const auto& targetNode : targetsNode)
             {
-                const auto& targetPathStr = targetNode.Scalar();
-                const auto& targetPath = Red::ResourcePath(targetPathStr.data());
-
-                if (targetPath)
+                if (targetNode.IsScalar())
                 {
-                    if (definitionNode.Tag() != "!exclude")
-                    {
-                        patchConfig.includes.insert(targetPath);
-                    }
-                    else
-                    {
-                        patchConfig.excludes.insert(targetPath);
-                    }
+                    const auto& targetPathStr = targetNode.Scalar();
+                    const auto& targetPath = Red::ResourcePath(targetPathStr.data());
 
-                    paths[targetPath] = targetPathStr;
+                    if (targetPath)
+                    {
+                        if (definitionNode.Tag() != "!exclude")
+                        {
+                            patchConfig.includes.insert(targetPath);
+                        }
+                        else
+                        {
+                            patchConfig.excludes.insert(targetPath);
+                        }
+
+                        paths[targetPath] = targetPathStr;
+                    }
+                }
+                else
+                {
+                    AddIssue(targetNode, "Resource patch target must be a resource path.");
                 }
             }
 
-            if (orderNode.IsDefined() && orderNode.IsScalar())
             {
-                ParseInt(orderNode.Scalar(), patchConfig.order);
+                const auto& orderNode = definitionNode["order"];
+                if (orderNode.IsDefined() && !orderNode.IsNull())
+                {
+                    if (orderNode.IsScalar())
+                    {
+                        ParseInt(orderNode.Scalar(), patchConfig.order);
+                    }
+                    else
+                    {
+                        AddIssue(orderNode, "Resource patch order must be a number.");
+                    }
+                }
             }
         }
         else
         {
-            AddIssue("Line #{}: Patch definition must be a map, list or path.", definitionNode.Mark().line);
+            AddIssue(definitionNode, "Resource patch definition must be a resource path, list or map.");
             continue;
         }
 
         if (patchConfig.includes.empty())
         {
-            AddIssue("Line #{}: Patch definition must have at least one target.", definitionNode.Mark().line);
             continue;
         }
 
