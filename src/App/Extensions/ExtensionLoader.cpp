@@ -8,7 +8,7 @@ App::ExtensionLoader::ExtensionLoader(std::filesystem::path aBundleDir, std::wst
 {
 }
 
-void App::ExtensionLoader::Configure()
+void App::ExtensionLoader::Configure(const Core::SharedPtr<GameContext>& aContext)
 {
     if (m_configurables.empty())
         return;
@@ -71,7 +71,7 @@ void App::ExtensionLoader::Configure()
             {
                 if (entry.is_regular_file() && entry.path().extension() == m_customConfigExt)
                 {
-                    successAll &= AddConfig(entry.path(), configDir, configDir == m_bundleDir);
+                    successAll &= AddConfig(entry.path(), aContext, configDir == m_bundleDir);
                     foundAny = true;
                 }
             }
@@ -82,7 +82,7 @@ void App::ExtensionLoader::Configure()
             if (!std::filesystem::exists(configFile, error))
                 continue;
 
-            successAll &= AddConfig(configFile, configFile.parent_path());
+            successAll &= AddConfig(configFile, aContext);
             foundAny = true;
         }
 
@@ -108,7 +108,8 @@ void App::ExtensionLoader::Configure()
     }
 }
 
-bool App::ExtensionLoader::AddConfig(const std::filesystem::path& aPath, const std::filesystem::path& aDir, bool aSilent)
+bool App::ExtensionLoader::AddConfig(const std::filesystem::path& aPath, const Core::SharedPtr<GameContext>& aContext,
+                                     bool aSilent)
 {
     bool success = true;
 
@@ -122,14 +123,19 @@ bool App::ExtensionLoader::AddConfig(const std::filesystem::path& aPath, const s
         std::ifstream file(aPath);
 
         if (!file)
+        {
             throw std::runtime_error("Can't read extension file.");
+        }
 
         const auto name = aPath.filename().string();
-        const auto config = YAML::Load(file);
+        auto config = YAML::Load(file);
 
-        for (const auto& extension : m_configurables)
+        if (ApplyContext(config, aContext))
         {
-            success &= extension->AddConfig(name, config);
+            for (const auto& extension : m_configurables)
+            {
+                success &= extension->AddConfig(name, config);
+            }
         }
     }
     catch (const std::exception& ex)
@@ -144,6 +150,52 @@ bool App::ExtensionLoader::AddConfig(const std::filesystem::path& aPath, const s
     }
 
     return success;
+}
+
+bool App::ExtensionLoader::ApplyContext(YAML::Node aNode, const Core::SharedPtr<GameContext>& aContext)
+{
+    static constexpr auto GameConditionKey = "$game";
+    static constexpr auto DLCConditionKey = "$dlc";
+    static YAML::Node UndefinedNode{YAML::NodeType::Undefined};
+
+    if (aNode.IsMap())
+    {
+        if (const auto& gameNode = aNode[GameConditionKey]; gameNode.IsDefined())
+        {
+            if (!gameNode.IsScalar() || !aContext->CheckGameVersion(gameNode.Scalar()))
+            {
+                return false;
+            }
+        }
+
+        if (const auto& dlcNode = aNode[DLCConditionKey]; dlcNode.IsDefined())
+        {
+            if (!dlcNode.IsScalar() || !aContext->CheckInstalledDLC(dlcNode.Scalar()))
+            {
+                return false;
+            }
+        }
+
+        for (auto&& subNode : aNode)
+        {
+            if (!ApplyContext(subNode.second, aContext))
+            {
+                subNode.second = YAML::Null;
+            }
+        }
+    }
+    else if (aNode.IsSequence())
+    {
+        for (auto i = 0; i < aNode.size(); ++i)
+        {
+            if (!ApplyContext(aNode[i], aContext))
+            {
+                aNode[i] = YAML::Null;
+            }
+        }
+    }
+
+    return true;
 }
 
 void App::ExtensionLoader::Load()

@@ -32,7 +32,7 @@ App::Application::Application(HMODULE aHandle, const RED4ext::v1::Sdk* aSdk)
 
     Register<App::ResourcePathRegistry>();
     Register<App::ArchiveService>(Env::GameDir(), Env::BundleDir());
-    Register<App::ExtensionService>(Env::BundleDir());
+    Register<App::ExtensionService>(Env::GameVer(), Env::BundleDir());
     Register<App::EntitySpawnerPatch>();
     Register<App::WorldWidgetLimitPatch>();
 }

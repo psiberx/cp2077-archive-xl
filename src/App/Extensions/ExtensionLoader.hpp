@@ -1,6 +1,7 @@
 #pragma once
 
-#include "ExtensionBase.hpp"
+#include "App/Extensions/ExtensionBase.hpp"
+#include "App/Extensions/GameContext.hpp"
 #include "Core/Logging/LoggingAgent.hpp"
 
 namespace App
@@ -22,7 +23,7 @@ public:
         m_extensions.emplace_back(module);
     }
 
-    void Configure();
+    void Configure(const Core::SharedPtr<GameContext>& aContext);
     void Load();
     void OnDepotReady();
     void OnTweakDBReady();
@@ -30,7 +31,9 @@ public:
     void Reload();
 
 private:
-    bool AddConfig(const std::filesystem::path& aPath, const std::filesystem::path& aDir, bool aSilent = false);
+    bool AddConfig(const std::filesystem::path& aPath, const Core::SharedPtr<GameContext>& aContext,
+                   bool aSilent = false);
+    bool ApplyContext(YAML::Node aNode, const Core::SharedPtr<GameContext>& aContext);
 
     Core::Vector<Core::SharedPtr<Extension>> m_extensions;
     Core::Vector<Core::SharedPtr<ConfigurableExtension>> m_configurables;
