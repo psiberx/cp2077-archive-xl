@@ -85,7 +85,9 @@ struct IFile
     static constexpr uint32_t WriterFlag = 1 << 0;
     static constexpr uint32_t ReaderFlag = 1 << 1;
     static constexpr uint32_t MemoryFlag = 1 << 4;
+    static constexpr uint32_t NullFlag = 1 << 5;
     static constexpr uint32_t CookingFlag = 1 << 9;
+    static constexpr uint32_t MapperFlag = 1 << 10;
     static constexpr uint32_t DeepCopyFlag = 1 << 12;
     static constexpr uint32_t ErrorFlag = 1 << 19;
 
@@ -104,8 +106,9 @@ struct IFile
     bool IsWriter() const;
     bool IsReader() const;
     bool IsMemory() const;
+    bool IsNull() const;
     bool IsCooking() const;
-    bool IsMapping() const;
+    bool IsMapper() const;
     bool IsDeepCopy() const;
     bool HasError() const;
 
@@ -312,9 +315,9 @@ struct FileTablesBuilder
     uint32_t MapString(const StringView& aView);
     uint16_t MapName(CName aName) const;
 
-    FileTables* tables;                     // 00
-    HashMap<uint64_t, int32_t> stringMap;   // 08
-    HashMap<CName, int16_t> nameMap;        // 38
+    FileTables* tables;                  // 00
+    HashMap<CString, int32_t> stringMap; // 08
+    HashMap<CName, int16_t> nameMap;     // 38
 };
 RED4EXT_ASSERT_SIZE(FileTablesBuilder, 0x68);
 RED4EXT_ASSERT_OFFSET(FileTablesBuilder, tables, 0x0);
@@ -399,7 +402,7 @@ RED4EXT_ASSERT_OFFSET(StructureMapper, results, 0x160);
 
 struct SavingMapper : IMapper
 {
-    SavingMapper(const StructureMapper& aMapper, FileTablesBuilder& aBuilder);
+    SavingMapper(const StructureMapper* aMapper, FileTablesBuilder* aBuilder);
 
     void MapName(CName aName, uint16_t& aIndex) override;                               // 08
     void MapType(IType* aType, uint16_t& aIndex) override;                              // 10
@@ -658,6 +661,7 @@ struct BinarySaver
 private:
     static void* OodleMalloc(uint64_t aSize, uint32_t aAlignment);
     static void OodleFree(void* aMemory);
+    static bool IsKnownSavingMapper(const IMapper* aMapper);
 
     inline static ResourcePathResolver s_resourcePathResolver;
     inline static bool s_enableCompression{false};
@@ -983,12 +987,17 @@ inline bool IFile::IsMemory() const
     return flags & MemoryFlag;
 }
 
+inline bool IFile::IsNull() const
+{
+    return flags & NullFlag;
+}
+
 inline bool IFile::IsCooking() const
 {
     return flags & CookingFlag;
 }
 
-inline bool IFile::IsMapping() const
+inline bool IFile::IsMapper() const
 {
     return mapper != nullptr;
 }
@@ -1297,9 +1306,9 @@ inline ResourcePath StructureMapper::RelinkPath(ResourcePath aPath) const
     return aPath;
 }
 
-inline SavingMapper::SavingMapper(const StructureMapper& aMapper, FileTablesBuilder& aBuilder)
-    : mapper(&aMapper)
-    , builder(&aBuilder)
+inline SavingMapper::SavingMapper(const StructureMapper* aMapper, FileTablesBuilder* aBuilder)
+    : mapper(aMapper)
+    , builder(aBuilder)
 {
 }
 
@@ -1475,8 +1484,9 @@ inline bool BinarySaver::WriteExports(IFile* aStream, const SavingContext& aCont
                                       const StructureMapper& aMapper, FileTablesBuilder& aBuilder,
                                       uint64_t aPosition)
 {
-    SavingMapper savingMapper(aMapper, aBuilder);
+    SavingMapper savingMapper(&aMapper, &aBuilder);
     aStream->mapper = &savingMapper;
+    aStream->flags |= IFile::MapperFlag;
 
     auto& exports = aBuilder.tables->exports;
 
@@ -1586,7 +1596,7 @@ inline bool BinarySaver::SaveObjects(IFile* aStream, const SavingContext& aConte
 
 inline void BinarySaver::WriteDeferredDataBuffer(DeferredDataBuffer* aBuffer, IFile* aStream)
 {
-    if (!aBuffer || !aStream || !aStream->IsWriter() || !aStream->IsMapping())
+    if (!aBuffer || !aStream || !aStream->IsWriter() || !aStream->IsMapper() || !IsKnownSavingMapper(aStream->mapper))
     {
         return;
     }
@@ -1655,6 +1665,22 @@ inline void* BinarySaver::OodleMalloc(uint64_t aSize, uint32_t aAlignment)
 inline void BinarySaver::OodleFree(void* aMemory)
 {
     Memory::EngineAllocator::Get()->Free(aMemory);
+}
+
+inline bool BinarySaver::IsKnownSavingMapper(const IMapper* aMapper)
+{
+    static const auto s_structureMapperVFT = []() {
+        StructureMapper m;
+        return *std::bit_cast<uintptr_t*>(&m);
+    }();
+
+    static const auto s_savingMapperVFT = []() {
+        SavingMapper m{nullptr, nullptr};
+        return *std::bit_cast<uintptr_t*>(&m);
+    }();
+
+    const auto mapperVFT = *std::bit_cast<uintptr_t*>(aMapper);
+    return mapperVFT == s_structureMapperVFT || mapperVFT == s_savingMapperVFT;
 }
 
 template<class T>

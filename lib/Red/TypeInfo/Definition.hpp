@@ -525,7 +525,7 @@ public:
     CClassFunction* AddFunction(NativeFunctionPtr<TContext, TRet, TRetType> aFunc, const char* aName,
                                 CBaseFunction::Flags aFlags = {})
     {
-        auto* ptr = reinterpret_cast<NativeFunctionPtr<TRet*>>(aFunc);
+        auto* ptr = reinterpret_cast<NativeFunctionPtr<TContext, TRet, TRetType>>(aFunc);
 
         if constexpr (std::is_same_v<TContext, IScriptable>)
         {
