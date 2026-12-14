@@ -180,19 +180,19 @@ void App::WorldStreamingConfig::LoadSectors(const YAML::Node& aNode)
 
                             if (!indexNode.IsScalar() || indexNode.Scalar().empty())
                             {
-                                AddIssue(indexNode, "Streaming node index must be a positive number.");
+                                AddIssue(indexNode, "Streaming node index must be a number.");
                                 continue;
                             }
 
                             if (!ParseInt(indexNode.Scalar(), deletionData.nodeIndex))
                             {
-                                AddIssue(indexNode, "Streaming node index must be a positive number.");
+                                AddIssue(indexNode, "Streaming node index must be a number.");
                                 continue;
                             }
 
                             if (deletionData.nodeIndex < 0 || deletionData.nodeIndex >= sectorData.expectedNodes)
                             {
-                                AddIssue(indexNode, "Streaming node index must be a positive number "
+                                AddIssue(indexNode, "Streaming node index must be a number "
                                                     "not exceeding expected number of nodes.");
                                 continue;
                             }
@@ -262,19 +262,19 @@ void App::WorldStreamingConfig::LoadSectors(const YAML::Node& aNode)
 
                         if (!indexNode.IsScalar() || indexNode.Scalar().empty())
                         {
-                            AddIssue(indexNode, "Streaming node index must be a positive number.");
+                            AddIssue(indexNode, "Streaming node index must be a number.");
                             continue;
                         }
 
                         if (!ParseInt(indexNode.Scalar(), mutationData.nodeIndex))
                         {
-                            AddIssue(indexNode, "Streaming node index must be a positive number.");
+                            AddIssue(indexNode, "Streaming node index must be a number.");
                             continue;
                         }
 
                         if (mutationData.nodeIndex < 0 || mutationData.nodeIndex >= sectorData.expectedNodes)
                         {
-                            AddIssue(indexNode, "Streaming node index must be a positive number "
+                            AddIssue(indexNode, "Streaming node index must be a number "
                                                 "not exceeding expected number of nodes.");
                             continue;
                         }
@@ -516,7 +516,7 @@ bool App::WorldStreamingConfig::ParseSubDeletions(const YAML::Node& aDeletionsNo
         {
             if (!ParseInt(elementDeletionNode.Scalar(), deletionData.elementIndex))
             {
-                AddIssue(aCountNode, "Streaming sector sub-element deletion entry must be a number.");
+                AddIssue(elementDeletionNode, "Streaming sector sub-element deletion entry must be a number.");
                 aDeletions.clear();
                 return false;
             }
@@ -543,13 +543,15 @@ bool App::WorldStreamingConfig::ParseSubDeletions(const YAML::Node& aDeletionsNo
         }
         else
         {
-            AddIssue(aCountNode, "Streaming sector sub-element deletion entry must be a positive number.");
+            AddIssue(elementDeletionNode, "Streaming sector sub-element deletion entry must be a number.");
+            aDeletions.clear();
+            return false;
         }
 
         if (deletionData.elementIndex < 0 || deletionData.elementIndex >= aExpectedCount)
         {
-            AddIssue(aCountNode, "Streaming sector sub-element deletion entry must be a positive number "
-                                 "not exceeding expected number of elements.");
+            AddIssue(elementDeletionNode, "Streaming sector sub-element deletion entry must be a number "
+                                          "not exceeding expected number of elements.");
             aDeletions.clear();
             return false;
         }
@@ -619,19 +621,19 @@ bool App::WorldStreamingConfig::ParseSubMutations(const YAML::Node& aMutationsNo
 
             if (!indexNode.IsScalar() || indexNode.Scalar().empty())
             {
-                AddIssue(indexNode, "Streaming node index must be a positive number.");
+                AddIssue(indexNode, "Streaming node index must be a number.");
                 continue;
             }
 
             if (!ParseInt(indexNode.Scalar(), mutationData.elementIndex))
             {
-                AddIssue(indexNode, "Streaming node index must be a positive number.");
+                AddIssue(indexNode, "Streaming node index must be a number.");
                 continue;
             }
 
             if (mutationData.elementIndex < 0 || mutationData.elementIndex >= aExpectedCount)
             {
-                AddIssue(indexNode, "Streaming node index must be a positive number "
+                AddIssue(indexNode, "Streaming node index must be a number "
                                     "not exceeding expected number of nodes.");
                 continue;
             }
