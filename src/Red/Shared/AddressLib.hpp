@@ -200,7 +200,7 @@ constexpr uint32_t InkWindow_SetPointerVisibility = 0; // symbol: ink::VirtualWi
 constexpr uint32_t InkWindow_SetPointerWidget = 621352754; // symbol: ink::VirtualWindow::SetCursor
 constexpr uint32_t InkWindow_TogglePointerInput = 1797656531; // symbol: ink::Window::SetWindowInteractive
 
-constexpr uint32_t InkWorldLayer_UpdateComponents = 2254060789;
+constexpr uint32_t InkWorldLayer_UpdateComponents = 574690860;
 
 constexpr uint32_t IPlacedComponent_SetTransform = 1828854026; // symbol: ent::IPlacedComponent::SetLocalTransform
 

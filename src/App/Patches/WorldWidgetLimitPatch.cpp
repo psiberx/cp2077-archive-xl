@@ -3,7 +3,7 @@
 void App::WorldWidgetLimitPatch::OnBootstrap()
 {
     auto& code = Core::RawPtr<Red::AddressLib::InkWorldLayer_UpdateComponents, uint8_t[0x100]>::Ref();
-    uint8_t op[] = {0x83, 0xFB, 0x0A, 0x73}; // cmp ebx, 10; jae (rel8 differs per patch)
+    uint8_t op[] = {0x83, 0xFF, 0x0A, 0x0F, 0x83};
     bool success = false;
 
     DWORD oldProtect = 0;
@@ -12,8 +12,10 @@ void App::WorldWidgetLimitPatch::OnBootstrap()
     auto it = std::search(std::begin(code), std::end(code), std::begin(op), std::end(op));
     if (it != std::end(code))
     {
-        *(it + 3) = 0x90;
-        *(it + 4) = 0x90;
+        for (auto i = 3; i <= 8; ++i)
+        {
+            *(it + i) = 0x90;
+        }
         success = true;
     }
 
