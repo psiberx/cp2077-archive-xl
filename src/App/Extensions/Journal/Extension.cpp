@@ -244,7 +244,7 @@ void App::JournalExtension::ResolveMappinReference(JournalMappin& aMappin)
 {
     if (aMappin.reference.hash && !aMappin.resolved.hash)
     {
-        Red::ResolveNodeRef(aMappin.reference, aMappin.resolved);
+        aMappin.resolved = Red::ResolveNodeRef(aMappin.reference);
     }
 }
 
