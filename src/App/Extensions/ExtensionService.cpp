@@ -16,7 +16,6 @@
 #include "App/Extensions/Transmog/Extension.hpp"
 #include "App/Extensions/WorldStreaming/Extension.hpp"
 #include "Red/Shared/GameEngine.hpp"
-#include "Red/Shared/GameModService.hpp"
 #include "Red/TweakDB.hpp"
 
 App::ExtensionService::ExtensionService(const Core::SemVer& aProductVer, std::filesystem::path aBundleDir)
@@ -60,10 +59,6 @@ void App::ExtensionService::OnBootstrap()
     HookOnceBefore<Raw::CBaseEngine::Shutdown>([&]() {
         m_loader->Unload();
     }).OrThrow();
-
-    Hook<Raw::ExtensionService::Bootstrap>(+[](void*) {}).OrThrow();
-    Hook<Raw::ExtensionService::Shutdown>(+[](void*) {}).OrThrow();
-    Hook<Raw::ExtensionLoader::Configure>(+[](void*) {}).OrThrow();
 }
 
 void App::ExtensionService::OnShutdown()
