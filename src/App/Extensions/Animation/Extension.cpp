@@ -5,7 +5,7 @@
 
 namespace
 {
-constexpr auto ExtensionName = "EntityAnimation";
+constexpr auto ExtensionName = "Animation";
 }
 
 std::string_view App::AnimationExtension::GetName()
@@ -35,30 +35,55 @@ void App::AnimationExtension::Configure()
 
     auto depot = Red::ResourceDepot::Get();
 
+    Core::Set<Red::ResourcePath> validPaths;
     Core::Set<Red::ResourcePath> invalidPaths;
 
     for (const auto& unit : m_configs)
     {
         for (const auto& animation : unit.animations)
         {
-            auto animPath = Red::ResourcePath(animation.set.c_str());
+            auto animPath = s_resourcePathRegistry->RegisterPath(animation.set);
 
-            if (!depot->ResourceExists(animPath))
+            if (!validPaths.contains(animPath))
             {
-                if (!invalidPaths.contains(animPath))
+                if (invalidPaths.contains(animPath))
                 {
-                    LogError("[{}] Animation \"{}\" doesn't exist. Skipped.", ExtensionName, animation.set);
-                    invalidPaths.insert(animPath);
+                    continue;
                 }
-                continue;
+
+                if (depot->ResourceExists(animPath))
+                {
+                    validPaths.insert(animPath);
+                }
+                else
+                {
+                    LogError("[{}] Animation \"{}\" doesn't exist.", ExtensionName, animation.set);
+                    invalidPaths.insert(animPath);
+                    continue;
+                }
             }
 
             for (const auto& targetPathStr : ResourceMetaExtension::ExpandList(animation.entities))
             {
                 auto targetPath = Red::ResourcePath(targetPathStr.data());
 
-                if (!depot->ResourceExists(targetPath))
-                    continue;
+                if (!validPaths.contains(targetPath))
+                {
+                    if (invalidPaths.contains(targetPath))
+                    {
+                        continue;
+                    }
+
+                    if (depot->ResourceExists(targetPath))
+                    {
+                        validPaths.insert(targetPath);
+                    }
+                    else
+                    {
+                        invalidPaths.insert(animPath);
+                        continue;
+                    }
+                }
 
                 Red::animAnimSetupEntry animSetupEntry;
                 animSetupEntry.animSet = animPath;
@@ -94,12 +119,12 @@ void App::AnimationExtension::OnInitializeAnimations(Red::entAnimatedComponent* 
             return;
     }
 
-    LogInfo("[{}] Initializing animations for \"{}:{}\"...",
+    LogInfo(R"([{}] Initializing animations for "{}" component "{}"...)",
             ExtensionName, s_resourcePathRegistry->ResolvePathOrHash(templatePath), aComponent->name.ToString());
 
     for (const auto& anim : anims.value())
     {
-        LogInfo("[{}] Merging animations from \"{}\" with priority {}...",
+        LogInfo(R"([{}] Merging animations from "{}" with priority {}...)",
                 ExtensionName, s_resourcePathRegistry->ResolvePathOrHash(anim.animSet.path), anim.priority);
 
         aComponent->animations.gameplay.PushBack(anim);

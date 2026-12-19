@@ -43,13 +43,13 @@ void App::QuestPhaseExtension::Configure()
     {
         for (auto& phaseMod : unit.phases)
         {
-            auto phasePath = Red::ResourcePath(phaseMod.phasePath.data());
+            auto phasePath = s_resourcePathRegistry->RegisterPath(phaseMod.phasePath);
 
             if (!depot->ResourceExists(phasePath))
             {
                 if (!invalidPaths.contains(phasePath))
                 {
-                    LogWarning("[{}] Phase \"{}\" doesn't exist. Skipped.", ExtensionName, phaseMod.phasePath);
+                    LogWarning("[{}] Phase \"{}\" doesn't exist.", ExtensionName, phaseMod.phasePath);
                     invalidPaths.insert(phasePath);
                 }
                 continue;
@@ -63,7 +63,7 @@ void App::QuestPhaseExtension::Configure()
                 {
                     if (!invalidPaths.contains(parentPath))
                     {
-                        LogWarning("[{}] Phase \"{}\" doesn't exist. Skipped.", ExtensionName, parentPathStr);
+                        LogWarning("[{}] Phase \"{}\" doesn't exist.", ExtensionName, parentPathStr);
                         invalidPaths.insert(parentPath);
                     }
                     continue;

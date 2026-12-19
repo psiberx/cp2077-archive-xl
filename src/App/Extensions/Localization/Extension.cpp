@@ -183,7 +183,7 @@ bool App::LocalizationExtension::MergeTextResource(const std::string& aPath, Tex
         {
             if (newEntry.secondaryKey.Length() == 0)
             {
-                LogWarning("[{}] Item #{} has no primary or secondary key. Skipped.", ExtensionName, i);
+                LogDebug("[{}] Item #{} has no primary or secondary key.", ExtensionName, i);
                 success = false;
                 continue;
             }

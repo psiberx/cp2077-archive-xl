@@ -53,6 +53,7 @@ void App::WorldStreamingExtension::Configure()
     auto depot = Red::ResourceDepot::Get();
     auto rtti = Red::CRTTISystem::Get();
 
+    Core::Set<Red::ResourcePath> validPaths;
     Core::Set<Red::ResourcePath> invalidPaths;
     Core::Set<Red::CName> invalidNodeTypes;
 
@@ -62,15 +63,23 @@ void App::WorldStreamingExtension::Configure()
         {
             auto sectorPath = Red::ResourcePath(sectorMod.path.data());
 
-            if (!depot->ResourceExists(sectorPath))
+            if (!validPaths.contains(sectorPath))
             {
-                if (!invalidPaths.contains(sectorPath))
+                if (invalidPaths.contains(sectorPath))
                 {
-                    LogError("[{}] {}: Sector \"{}\" doesn't exist.",
-                             ExtensionName, sectorMod.mod, sectorMod.path);
-                    invalidPaths.insert(sectorPath);
+                    continue;
                 }
-                continue;
+
+                if (depot->ResourceExists(sectorPath))
+                {
+                    validPaths.insert(sectorPath);
+                }
+                else
+                {
+                    LogError(R"([{}] {}: Sector "{}" doesn't exist.)", ExtensionName, sectorMod.mod, sectorMod.path);
+                    invalidPaths.insert(sectorPath);
+                    continue;
+                }
             }
 
             bool allNodeTypesValid = true;

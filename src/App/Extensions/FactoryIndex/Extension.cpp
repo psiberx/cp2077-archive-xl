@@ -47,7 +47,7 @@ void App::FactoryIndexExtension::Configure()
             {
                 if (!invalidPaths.contains(factoryPath))
                 {
-                    LogError("[{}] Factory \"{}\" doesn't exist. Skipped.", ExtensionName, factoryPathStr);
+                    LogError("[{}] Factory \"{}\" doesn't exist.", ExtensionName, factoryPathStr);
                     invalidPaths.insert(factoryPath);
                 }
                 continue;

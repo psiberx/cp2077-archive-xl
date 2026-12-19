@@ -98,6 +98,7 @@ void App::ResourcePatchExtension::Configure()
     auto depot = Red::ResourceDepot::Get();
 
     Core::Map<Red::ResourcePath, std::string> knownPaths;
+    Core::Set<Red::ResourcePath> validPaths;
     Core::Set<Red::ResourcePath> invalidPaths;
 
     for (auto& config : m_configs)
@@ -108,14 +109,23 @@ void App::ResourcePatchExtension::Configure()
         {
             const auto patchPath = patchConfig.source;
 
-            if (!depot->ResourceExists(patchPath))
+            if (!validPaths.contains(patchPath))
             {
-                if (!invalidPaths.contains(patchPath))
+                if (invalidPaths.contains(patchPath))
+                {
+                    continue;
+                }
+
+                if (depot->ResourceExists(patchPath))
+                {
+                    validPaths.insert(patchPath);
+                }
+                else
                 {
                     LogError("[{}] Patch resource \"{}\" doesn't exist.", ExtensionName, config.paths[patchPath]);
                     invalidPaths.insert(patchPath);
+                    continue;
                 }
-                continue;
             }
 
             Core::Set<Red::ResourcePath> targetList;
@@ -163,8 +173,8 @@ void App::ResourcePatchExtension::Configure()
     for (auto patchIt = s_targetPatches.begin(); patchIt != s_targetPatches.end(); ++patchIt)
     {
         auto& patchList = patchIt.value();
-        std::sort(patchList.begin(), patchList.end(),
-                  [](const PatchInstancePtr& a, const PatchInstancePtr& b) { return a->order < b->order; });
+        std::ranges::sort(patchList,
+                          [](const PatchInstancePtr& a, const PatchInstancePtr& b) { return a->order < b->order; });
     }
 
     for (const auto& [knownPath, knownPathStr] : knownPaths)
