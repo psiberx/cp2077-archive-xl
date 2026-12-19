@@ -1,6 +1,4 @@
 #include "Extension.hpp"
-#include "App/Extensions/Localization/Language.hpp"
-#include "Red/Localization.hpp"
 
 namespace
 {
@@ -15,6 +13,7 @@ std::string_view App::LocalizationExtension::GetName()
 bool App::LocalizationExtension::Load()
 {
     HookAfter<Raw::Localization::LoadTexts>(&LocalizationExtension::OnLoadTexts).OrThrow();
+    HookAfter<Raw::Localization::LoadTextsAsync>(&LocalizationExtension::OnLoadTextsAsync).OrThrow();
     HookAfter<Raw::Localization::LoadSubtitles>(&LocalizationExtension::OnLoadSubtitles).OrThrow();
     HookBefore<Raw::Localization::LoadVoiceOvers>(&LocalizationExtension::OnLoadVoiceOvers).OrThrow();
     HookAfter<Raw::Localization::LoadLipsyncs>(&LocalizationExtension::OnLoadLipsyncs).OrThrow();
@@ -25,6 +24,7 @@ bool App::LocalizationExtension::Load()
 bool App::LocalizationExtension::Unload()
 {
     Unhook<Raw::Localization::LoadTexts>();
+    Unhook<Raw::Localization::LoadTextsAsync>();
     Unhook<Raw::Localization::LoadSubtitles>();
     Unhook<Raw::Localization::LoadVoiceOvers>();
     Unhook<Raw::Localization::LoadLipsyncs>();
@@ -136,6 +136,22 @@ void App::LocalizationExtension::OnLoadTexts(Red::Handle<TextResource>& aOnScree
         LogInfo("[{}] All translations merged.", ExtensionName);
     else
         LogWarning("[{}] Translations merged with issues.", ExtensionName);
+}
+
+void App::LocalizationExtension::OnLoadTextsAsync(Red::OnScreensRepositoryAsyncContext* aContext)
+{
+    for (const auto& token : aContext->tokens)
+    {
+        if (!token->IsLoaded())
+        {
+            continue;
+        }
+
+        if (auto entries = Red::Cast<Red::localizationPersistenceOnScreenEntries>(token->resource->root))
+        {
+            OnLoadTexts(entries, token->path);
+        }
+    }
 }
 
 bool App::LocalizationExtension::MergeTextResource(const std::string& aPath, TextEntryList& aFinalList,
