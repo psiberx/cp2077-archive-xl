@@ -6,7 +6,7 @@
 #include "App/Utils/Str.hpp"
 #include "Red/AppearanceChanger.hpp"
 #include "Red/Shared/CharacterCustomization.hpp"
-#include "Red/TweakDB.hpp"
+#include "Red/Shared/TweakDB.hpp"
 
 namespace
 {

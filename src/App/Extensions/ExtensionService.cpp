@@ -16,7 +16,7 @@
 #include "App/Extensions/Transmog/Extension.hpp"
 #include "App/Extensions/WorldStreaming/Extension.hpp"
 #include "Red/Shared/GameEngine.hpp"
-#include "Red/TweakDB.hpp"
+#include "Red/Shared/TweakDB.hpp"
 
 App::ExtensionService::ExtensionService(const Core::SemVer& aProductVer, std::filesystem::path aBundleDir)
     : m_productVer(aProductVer)

@@ -65,7 +65,7 @@ constexpr auto LoadLipsyncs = Core::RawFunc<
 
 namespace Red
 {
-inline bool IsKnownLanguageCode(CName aLanguage)
+inline bool IsSupportedLanguage(CName aLanguage)
 {
     switch (aLanguage)
     {

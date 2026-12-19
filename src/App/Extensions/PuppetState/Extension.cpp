@@ -1,8 +1,7 @@
 #include "Extension.hpp"
 #include "App/Extensions/PuppetState/System.hpp"
 #include "Red/Shared/CharacterCustomization.hpp"
-#include "Red/Shared/Entity.hpp"
-#include "Red/TweakDB.hpp"
+#include "Red/Shared/TweakDB.hpp"
 
 namespace
 {

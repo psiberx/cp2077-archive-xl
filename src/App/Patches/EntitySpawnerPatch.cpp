@@ -1,5 +1,5 @@
 #include "EntitySpawnerPatch.hpp"
-#include "Red/TweakDB.hpp"
+#include "Red/Shared/TweakDB.hpp"
 
 namespace
 {

@@ -4,7 +4,7 @@
 #include "Red/Shared/ItemObject.hpp"
 #include "Red/Shared/TransactionSystem.hpp"
 #include "Red/TPPRepresentationComponent.hpp"
-#include "Red/TweakDB.hpp"
+#include "Red/Shared/TweakDB.hpp"
 
 namespace
 {

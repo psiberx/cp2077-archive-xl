@@ -4,7 +4,7 @@
 #include "Red/AppearanceResource.hpp"
 #include "Red/Shared/CharacterCustomization.hpp"
 #include "Red/Shared/DataBuffer.hpp"
-#include "Red/TweakDB.hpp"
+#include "Red/Shared/TweakDB.hpp"
 
 namespace
 {

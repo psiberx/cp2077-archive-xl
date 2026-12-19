@@ -2,7 +2,7 @@
 #include "App/Extensions/Garment/Dynamic.hpp"
 #include "Red/AppearanceResource.hpp"
 #include "Red/Shared/FactoryIndex.hpp"
-#include "Red/TweakDB.hpp"
+#include "Red/Shared/TweakDB.hpp"
 
 namespace
 {

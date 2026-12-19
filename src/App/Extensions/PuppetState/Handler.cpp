@@ -4,7 +4,7 @@
 #include "App/Extensions/PuppetState/Extension.hpp"
 #include "Core/Facades/Log.hpp"
 #include "Red/Shared/ItemObject.hpp"
-#include "Red/TweakDB.hpp"
+#include "Red/Shared/TweakDB.hpp"
 
 namespace
 {

@@ -67,7 +67,7 @@ void App::LocalizationConfig::ReadOptions(const YAML::Node& aNode,
             const auto& key = it.first.Scalar();
             const auto language = Red::CName(key.c_str());
 
-            if (!Red::IsKnownLanguageCode(language))
+            if (!Red::IsSupportedLanguage(language))
             {
                 AddIssue(it.first, "Unsupported language code \"{}\".", key);
                 continue;

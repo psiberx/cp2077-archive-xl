@@ -372,6 +372,7 @@ constexpr uint32_t TweakDB_Init = 4053739225;
 constexpr uint32_t TweakDB_Load = 63182599; // symbol: game::data::TweakDB::LoadOptimized
 constexpr uint32_t TweakDB_TryLoad = 464332086; // symbol: game::data::TweakDBLoader::LoadMainBlob
 constexpr uint32_t TweakDBID_Derive = 4128708098;
+constexpr uint32_t TweakDBID_ToString = 3515162577;
 
 constexpr uint32_t VehicleController_ToggleAuxLights = 1883248814;
 constexpr uint32_t VehicleGarageComponent_LoadSummonSetup = 1159928678; // symbol: ResolveRttiType<THandle<game::device::Clearance>>
