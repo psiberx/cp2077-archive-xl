@@ -845,13 +845,13 @@ void App::GarmentExtension::ApplyOffsetOverrides(const Core::SharedPtr<App::Enti
                                                  Red::DynArray<int32_t>& aOffsets,
                                                  Red::DynArray<Red::ResourcePath>& aResourcePaths)
 {
-    if (aOffsets.Size() != aResourcePaths.Size())
-    {
-        aOffsets.Reserve(aResourcePaths.Size());
-    }
-
     if (s_garmentOffsetsEnabled)
     {
+        if (aOffsets.Size() < aResourcePaths.Size())
+        {
+            aOffsets.Reserve(aResourcePaths.Size());
+        }
+
         aEntityState->ApplyOffsetOverrides(aResourcePaths, aOffsets);
     }
     else

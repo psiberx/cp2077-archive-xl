@@ -172,12 +172,21 @@ bool App::ResourceState::IsOverridden() const
 
 void App::ResourceState::AddOffsetOverride(uint64_t aHash, int32_t aOffset)
 {
-    auto it = m_overridenOffsets.find(aHash);
+    if (!aOffset)
+    {
+        const auto it = m_lastValidOffsets.find(aHash);
+        if (it != m_lastValidOffsets.end())
+        {
+            aOffset = it.value();
+        }
+    }
 
-    if (it == m_overridenOffsets.end())
-        it = m_overridenOffsets.emplace(aHash, 0).first;
+    m_overridenOffsets[aHash] = aOffset;
 
-    it.value() = aOffset;
+    if (aOffset)
+    {
+        m_lastValidOffsets[aHash] = aOffset;
+    }
 }
 
 bool App::ResourceState::RemoveOffsetOverride(uint64_t aHash)

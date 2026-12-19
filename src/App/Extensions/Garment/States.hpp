@@ -73,6 +73,7 @@ private:
     Red::ResourcePath m_path;
     DynamicAppearanceName m_appearance;
     Core::Map<uint64_t, int32_t> m_overridenOffsets;
+    Core::Map<uint64_t, int32_t> m_lastValidOffsets;
 };
 
 class EntityState
