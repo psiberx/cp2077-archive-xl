@@ -209,6 +209,12 @@ inline void PutResolvedFunction(uint64_t aScope, uint64_t aKey, CBaseFunction* a
 }
 }
 
+inline void ResetResolvedFunctionCache()
+{
+    std::unique_lock _(Detail::resolvedFunctionLock);
+    Detail::resolvedFunctionMap.Clear();
+}
+
 inline CBaseFunction* GetFunction(CName aName)
 {
     auto [resolvedFunc, wasResolved] = Detail::GetResolvedFunction(0, aName);

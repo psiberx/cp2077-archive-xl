@@ -68,7 +68,7 @@ void App::LocalizationExtension::Configure()
 
 void App::LocalizationExtension::OnLoadTexts(Red::Handle<TextResource>& aOnScreens, Red::ResourcePath aPath)
 {
-    const auto language = Language::ResolveFromTextResource(aPath);
+    const auto language = Red::ResolveLangaugeFromResource(aPath);
 
     if (language.IsNone())
         return;
@@ -256,7 +256,7 @@ bool App::LocalizationExtension::IsCommentEntry(App::TextEntry& aEntry)
 
 void App::LocalizationExtension::OnLoadSubtitles(Red::Handle<SubtitleResource>& aSubtitles, Red::ResourcePath aPath)
 {
-    const auto language = Language::ResolveFromSubtitleResource(aPath);
+    const auto language = Red::ResolveLangaugeFromResource(aPath);
 
     if (language.IsNone())
         return;
@@ -392,7 +392,7 @@ void App::LocalizationExtension::OnLoadLipsyncs(void* aContext, uint8_t a2)
     {
         s_currentLipMap = mainToken;
 
-        const auto language = Language::ResolveFromLipsyncResource(mainToken->path);
+        const auto language = Red::ResolveLangaugeFromResource(mainToken->path);
 
         LogInfo("[{}] Initializing lipsync maps for \"{}\" language...", ExtensionName, language.ToString());
 

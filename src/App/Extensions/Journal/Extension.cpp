@@ -1,7 +1,7 @@
 #include "Extension.hpp"
 #include "App/Utils/Registers.hpp"
-#include "Red/Localization.hpp"
 #include "Red/Shared/JobQueue.hpp"
+#include "Red/Shared/Localization.hpp"
 #include "Red/Shared/NodeRef.hpp"
 #include "Red/WorldNode.hpp"
 

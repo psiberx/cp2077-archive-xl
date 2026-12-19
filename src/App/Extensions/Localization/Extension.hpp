@@ -2,6 +2,7 @@
 
 #include "App/Extensions/ExtensionBase.hpp"
 #include "App/Extensions/Localization/Config.hpp"
+#include "Red/Shared/Localization.hpp"
 
 namespace App
 {

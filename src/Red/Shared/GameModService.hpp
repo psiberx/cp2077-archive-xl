@@ -6,7 +6,6 @@ namespace Raw::GameModService
 constexpr auto OnReassembleAppearance = Core::RawFunc<
     /* addr = */ Red::AddressLib::GameModService_OnReassembleAppearance,
     /* type = */ void (*)(void* aService, Red::Entity* aEntity)>();
-
 }
 
 namespace Raw::ExtensionService

@@ -1,5 +1,5 @@
 #include "Config.hpp"
-#include "Language.hpp"
+#include "Red/Shared/Localization.hpp"
 
 namespace
 {
@@ -67,7 +67,7 @@ void App::LocalizationConfig::ReadOptions(const YAML::Node& aNode,
             const auto& key = it.first.Scalar();
             const auto language = Red::CName(key.c_str());
 
-            if (!Language::IsKnown(language))
+            if (!Red::IsKnownLanguageCode(language))
             {
                 AddIssue(it.first, "Unsupported language code \"{}\".", key);
                 continue;
@@ -113,7 +113,7 @@ void App::LocalizationConfig::ReadOptions(const YAML::Node& aNode,
     }
     case YAML::NodeType::Sequence:
     {
-        const auto language = Language::English;
+        const auto language = Red::LanguageCode::English;
         auto paths = Core::Vector<std::string>();
 
         for (const auto& itemNode : aNode)
@@ -141,7 +141,7 @@ void App::LocalizationConfig::ReadOptions(const YAML::Node& aNode,
     }
     case YAML::NodeType::Scalar:
     {
-        const auto language = Language::English;
+        const auto language = Red::LanguageCode::English;
 
         aOptions.insert({language, {aNode.Scalar()}});
 
