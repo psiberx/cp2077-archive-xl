@@ -66,6 +66,8 @@ void App::JournalExtension::OnLoadJournal(uintptr_t aTree, uintptr_t aIndexToken
         return;
     }
 
+    s_resources.clear();
+
     auto loader = Red::ResourceLoader::Get();
 
     for (const auto& unit : m_configs)

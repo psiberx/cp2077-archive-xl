@@ -13,7 +13,7 @@ std::string_view App::LocalizationExtension::GetName()
 bool App::LocalizationExtension::Load()
 {
     HookAfter<Raw::Localization::LoadTexts>(&LocalizationExtension::OnLoadTexts).OrThrow();
-    HookAfter<Raw::Localization::LoadTextsAsync>(&LocalizationExtension::OnLoadTextsAsync).OrThrow();
+    Hook<Raw::Localization::LoadTextsJob>(&LocalizationExtension::OnLoadTextsJob).OrThrow();
     HookAfter<Raw::Localization::LoadSubtitles>(&LocalizationExtension::OnLoadSubtitles).OrThrow();
     HookBefore<Raw::Localization::LoadVoiceOvers>(&LocalizationExtension::OnLoadVoiceOvers).OrThrow();
     HookAfter<Raw::Localization::LoadLipsyncs>(&LocalizationExtension::OnLoadLipsyncs).OrThrow();
@@ -24,7 +24,7 @@ bool App::LocalizationExtension::Load()
 bool App::LocalizationExtension::Unload()
 {
     Unhook<Raw::Localization::LoadTexts>();
-    Unhook<Raw::Localization::LoadTextsAsync>();
+    Unhook<Raw::Localization::LoadTextsJob>();
     Unhook<Raw::Localization::LoadSubtitles>();
     Unhook<Raw::Localization::LoadVoiceOvers>();
     Unhook<Raw::Localization::LoadLipsyncs>();
@@ -42,24 +42,43 @@ void App::LocalizationExtension::Configure()
             continue;
         }
 
-        const auto& target = std::ranges::find_if(m_configs, [&](auto& aConfig) { return aConfig.name == config->extend; });
+        const auto target = std::ranges::find_if(m_configs, [&](auto& aConfig) {
+            return aConfig.name == config->extend;
+        });
+
         if (target != m_configs.end())
         {
             for (const auto& [language, resources] : config->onscreens)
+            {
                 for (const auto& resource : resources)
+                {
                     target->onscreens[language].push_back(resource);
+                }
+            }
 
             for (const auto& [language, resources] : config->subtitles)
+            {
                 for (const auto& resource : resources)
+                {
                     target->subtitles[language].push_back(resource);
+                }
+            }
 
             for (const auto& [language, resources] : config->lipmaps)
+            {
                 for (const auto& resource : resources)
+                {
                     target->lipmaps[language].push_back(resource);
+                }
+            }
 
             for (const auto& [language, resources] : config->vomaps)
+            {
                 for (const auto& resource : resources)
+                {
                     target->vomaps[language].push_back(resource);
+                }
+            }
         }
 
         config = m_configs.erase(config);
@@ -68,116 +87,157 @@ void App::LocalizationExtension::Configure()
 
 void App::LocalizationExtension::OnLoadTexts(Red::Handle<TextResource>& aOnScreens, Red::ResourcePath aPath)
 {
-    const auto language = Red::ResolveLangaugeFromResource(aPath);
+    const auto language = Red::ResolveLanguageFromResource(aPath);
 
-    if (language.IsNone())
+    if (!language)
+    {
         return;
+    }
 
     LogInfo("[{}] Initializing texts for \"{}\" language...", ExtensionName, language.ToString());
 
     auto mergedAny = false;
     auto successAll = true;
 
-    if (!m_configs.empty())
+    auto patches = GetPatches(language);
+
+    if (!patches.empty())
     {
         auto& entryList = aOnScreens->entries;
-        auto originalCount = entryList.Size();
-        auto originalMaxKey = entryList.Back().primaryKey;
+        const auto originalCount = entryList.Size();
+        const auto originalMaxKey = entryList.Back().primaryKey;
         auto usedKeyMap = TextEntryMap();
 
-        for (const auto& unit : m_configs)
+        for (const auto& patch : patches)
         {
-            if (unit.onscreens.empty())
-                continue;
-
-            auto fallback = false;
-            auto paths = unit.onscreens.find(language);
-
-            if (paths != unit.onscreens.end())
-            {
-                // LogDebug(R"([{}] Processing "{}"...)", ExtensionName, unit.name);
-            }
-            else
-            {
-                fallback = true;
-                paths = unit.onscreens.find(unit.fallback);
-
-                if (paths == unit.onscreens.end())
-                    continue;
-
-                // LogDebug(R"([{}] Processing "{}" using fallback language "{}"...)",
-                //          ExtensionName, unit.name, unit.fallback.ToString());
-            }
-
-            for (const auto& path : paths->second)
-            {
-                successAll &= MergeTextResource(path, entryList, usedKeyMap, originalCount, originalMaxKey, fallback);
-            }
-
-            if (!fallback && language != unit.fallback)
-            {
-                fallback = true;
-                paths = unit.onscreens.find(unit.fallback);
-
-                for (const auto& path : paths->second)
-                {
-                    successAll &=
-                        MergeTextResource(path, entryList, usedKeyMap, originalCount, originalMaxKey, fallback);
-                }
-            }
-
-            mergedAny = true;
+            successAll &= MergeTextPatch(patch, entryList, usedKeyMap, originalCount, originalMaxKey);
         }
+
+        mergedAny = true;
     }
 
     if (!mergedAny)
-        LogInfo("[{}] No translations to merge.", ExtensionName);
-    else if (successAll)
-        LogInfo("[{}] All translations merged.", ExtensionName);
-    else
-        LogWarning("[{}] Translations merged with issues.", ExtensionName);
-}
-
-void App::LocalizationExtension::OnLoadTextsAsync(Red::OnScreensRepositoryAsyncContext* aContext)
-{
-    for (const auto& token : aContext->tokens)
     {
-        if (!token->IsLoaded())
-        {
-            continue;
-        }
-
-        if (auto entries = Red::Cast<Red::localizationPersistenceOnScreenEntries>(token->resource->root))
-        {
-            OnLoadTexts(entries, token->path);
-        }
+        LogInfo("[{}] No translations to merge.", ExtensionName);
+    }
+    else if (successAll)
+    {
+        LogInfo("[{}] All translations merged.", ExtensionName);
+    }
+    else
+    {
+        LogWarning("[{}] Translations merged with issues.", ExtensionName);
     }
 }
 
-bool App::LocalizationExtension::MergeTextResource(const std::string& aPath, TextEntryList& aFinalList,
+void App::LocalizationExtension::OnLoadTextsJob(Red::OnScreensRepositoryAsyncContext* aContext,
+                                                const Red::JobGroup& aJobGroup)
+{
+    Red::CName language;
+    Red::Handle<TextResource> entries;
+
+    for (const auto& token : aContext->tokens)
+    {
+        if ((language = Red::ResolveLanguageFromResource(token->path)))
+        {
+            if (token->IsFinished())
+            {
+                entries = Red::Cast<Red::localizationPersistenceOnScreenEntries>(token->resource->root);
+            }
+            break;
+        }
+    }
+
+    if (!language || !entries)
+    {
+        Raw::Localization::LoadTextsJob(aContext, aJobGroup);
+        return;
+    }
+
+    LogInfo("[{}] Initializing texts for \"{}\" language...", ExtensionName, language.ToString());
+
+    auto patches = GetPatches(language);
+
+    if (patches.empty())
+    {
+        LogInfo("[{}] No translations to merge.", ExtensionName);
+        return;
+    }
+
+    Red::JobQueue jobQueue{aJobGroup};
+
+    auto loader = Red::ResourceLoader::Get();
+    for (auto& patch : patches)
+    {
+        patch.token = loader->LoadAsync<Red::JsonResource>(patch.path.data());
+        jobQueue.Wait(patch.token->job);
+    }
+
+    jobQueue.Dispatch([patches = std::move(patches), entries]() {
+        auto successAll = true;
+
+        auto& entryList = entries->entries;
+        const auto originalCount = entryList.Size();
+        const auto originalMaxKey = entryList.Back().primaryKey;
+        auto usedKeyMap = TextEntryMap();
+
+        for (const auto& patch : patches)
+        {
+            successAll &= MergeTextPatch(patch, entryList, usedKeyMap, originalCount, originalMaxKey);
+        }
+
+        if (successAll)
+        {
+            LogInfo("[{}] All translations merged.", ExtensionName);
+        }
+        else
+        {
+            LogWarning("[{}] Translations merged with issues.", ExtensionName);
+        }
+    });
+
+    jobQueue.Dispatch([aContext](const Red::JobGroup& aJobGroup) {
+        Raw::Localization::LoadTextsJob(aContext, aJobGroup);
+    });
+}
+
+bool App::LocalizationExtension::MergeTextPatch(const LanguagePatch& aPatch, TextEntryList& aFinalList,
                                                 TextEntryMap& aUsedKeyMap, uint32_t aOriginalCount,
-                                                uint64_t aOriginalMaxKey, bool aFallback)
+                                                uint64_t aOriginalMaxKey)
 {
     Red::Handle<TextResource> resource;
-    Raw::Localization::LoadTexts(resource, aPath.c_str());
 
-    if (!resource.instance)
+    if (aPatch.token)
     {
-        LogError("[{}] Resource \"{}\" failed to load.", ExtensionName, aPath);
+        if (aPatch.token->IsFinished())
+        {
+            resource = Red::Cast<Red::localizationPersistenceOnScreenEntries>(aPatch.token->resource->root);
+        }
+    }
+    else
+    {
+        Raw::Localization::LoadTexts(resource, aPatch.path.data());
+    }
+
+    if (!resource)
+    {
+        LogError("[{}] Resource \"{}\" failed to load.", ExtensionName, aPatch.path);
         return false;
     }
 
-    LogInfo("[{}] Merging entries from \"{}\"...", ExtensionName, aPath);
+    LogInfo("[{}] Merging entries from \"{}\"...", ExtensionName, aPatch.path);
 
     bool success = true;
-    auto& newEntries = resource.GetPtr()->entries;
+    auto& newEntries = resource->entries;
 
     for (uint32_t i = 0; i < newEntries.Size(); ++i)
     {
         auto& newEntry = newEntries[i];
 
         if (IsCommentEntry(newEntry))
+        {
             continue;
+        }
 
         if (newEntry.primaryKey == 0)
         {
@@ -189,15 +249,16 @@ bool App::LocalizationExtension::MergeTextResource(const std::string& aPath, Tex
             }
 
             newEntry.primaryKey = Red::FNV1a32(newEntry.secondaryKey.c_str());
-            MergeTextEntry(aFinalList, newEntry, i, aUsedKeyMap, aOriginalCount, aOriginalMaxKey, aFallback);
+            MergeTextEntry(aFinalList, newEntry, i, aUsedKeyMap, aOriginalCount, aOriginalMaxKey, aPatch.fallback);
 
             newEntry.primaryKey = Red::FNV1a64(newEntry.secondaryKey.c_str());
             newEntry.secondaryKey = "";
-            MergeTextEntry(aFinalList, newEntry, i, aUsedKeyMap, aOriginalCount, aOriginalMaxKey, aFallback, true);
+            MergeTextEntry(aFinalList, newEntry, i, aUsedKeyMap, aOriginalCount, aOriginalMaxKey, aPatch.fallback,
+                           true);
         }
         else
         {
-            MergeTextEntry(aFinalList, newEntry, i, aUsedKeyMap, aOriginalCount, aOriginalMaxKey, aFallback);
+            MergeTextEntry(aFinalList, newEntry, i, aUsedKeyMap, aOriginalCount, aOriginalMaxKey, aPatch.fallback);
         }
     }
 
@@ -205,8 +266,8 @@ bool App::LocalizationExtension::MergeTextResource(const std::string& aPath, Tex
 }
 
 void App::LocalizationExtension::MergeTextEntry(TextEntryList& aFinalList, TextEntry& aNewEntry, uint32_t aIndex,
-                                             TextEntryMap& aUsedKeyMap, uint32_t aOriginalCount,
-                                             uint64_t aOriginalMaxKey, bool aFallback, bool aExtraEntry)
+                                                TextEntryMap& aUsedKeyMap, uint32_t aOriginalCount,
+                                                uint64_t aOriginalMaxKey, bool aFallback, bool aExtraEntry)
 {
     const auto& existingIt = aUsedKeyMap.find(aNewEntry.primaryKey);
 
@@ -272,7 +333,7 @@ bool App::LocalizationExtension::IsCommentEntry(App::TextEntry& aEntry)
 
 void App::LocalizationExtension::OnLoadSubtitles(Red::Handle<SubtitleResource>& aSubtitles, Red::ResourcePath aPath)
 {
-    const auto language = Red::ResolveLangaugeFromResource(aPath);
+    const auto language = Red::ResolveLanguageFromResource(aPath);
 
     if (language.IsNone())
         return;
@@ -408,7 +469,7 @@ void App::LocalizationExtension::OnLoadLipsyncs(void* aContext, uint8_t a2)
     {
         s_currentLipMap = mainToken;
 
-        const auto language = Red::ResolveLangaugeFromResource(mainToken->path);
+        const auto language = Red::ResolveLanguageFromResource(mainToken->path);
 
         LogInfo("[{}] Initializing lipsync maps for \"{}\" language...", ExtensionName, language.ToString());
 
@@ -544,4 +605,49 @@ bool App::LocalizationExtension::MergeLipsyncResource(const Red::Handle<Red::ani
     }
 
     return true;
+}
+
+Core::Vector<App::LocalizationExtension::LanguagePatch> App::LocalizationExtension::GetPatches(Red::CName aLanguage)
+{
+    Core::Vector<LanguagePatch> patches;
+
+    for (const auto& unit : m_configs)
+    {
+        if (unit.onscreens.empty())
+        {
+            continue;
+        }
+
+        auto fallback = false;
+        auto paths = unit.onscreens.find(aLanguage);
+
+        if (paths == unit.onscreens.end())
+        {
+            fallback = true;
+            paths = unit.onscreens.find(unit.fallback);
+
+            if (paths == unit.onscreens.end())
+            {
+                continue;
+            }
+        }
+
+        for (const auto& path : paths->second)
+        {
+            patches.push_back({aLanguage, fallback, path});
+        }
+
+        if (!fallback && aLanguage != unit.fallback)
+        {
+            fallback = true;
+            paths = unit.onscreens.find(unit.fallback);
+
+            for (const auto& path : paths->second)
+            {
+                patches.push_back({aLanguage, fallback, path});
+            }
+        }
+    }
+
+    return patches;
 }

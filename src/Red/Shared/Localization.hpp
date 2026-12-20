@@ -47,7 +47,11 @@ constexpr auto LoadTexts = Core::RawFunc<
 
 constexpr auto LoadTextsAsync = Core::RawFunc<
     /* addr = */ Red::AddressLib::Localization_LoadOnScreensAsync,
-    /* type = */ void (*)(Red::OnScreensRepositoryAsyncContext* aContext)>();
+    /* type = */ void (*)(void* aReposiyory, Red::DynArray<Red::ResourcePath>& aPaths, Red::JobHandle& aJobHandle)>();
+
+constexpr auto LoadTextsJob = Core::RawFunc<
+    /* addr = */ Red::AddressLib::Localization_LoadOnScreensJob,
+    /* type = */ void (*)(Red::OnScreensRepositoryAsyncContext* aContext, const Red::JobGroup& aJobGroup)>();
 
 constexpr auto LoadSubtitles = Core::RawFunc<
     /* addr = */ Red::AddressLib::Localization_LoadSubtitles,
@@ -94,7 +98,7 @@ inline bool IsSupportedLanguage(CName aLanguage)
     }
 }
 
-inline CName ResolveLangaugeFromResource(ResourcePath aPath)
+inline CName ResolveLanguageFromResource(ResourcePath aPath)
 {
     static Core::Map<ResourcePath, CName> s_codes{
         {R"(base\localization\ar-ar\onscreens\onscreens.json)", "ar-ar"},

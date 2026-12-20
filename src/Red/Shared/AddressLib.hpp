@@ -226,7 +226,8 @@ constexpr uint32_t JournalTree_ProcessJournalIndex = 2052144225; // symbol: game
 
 constexpr uint32_t Localization_LoadLipsyncs = 1488657506; // symbol: scn::SceneInstanceResources::LoadLipsyncMapping
 constexpr uint32_t Localization_LoadOnScreens = 3550098299;
-constexpr uint32_t Localization_LoadOnScreensAsync = 5051791;
+constexpr uint32_t Localization_LoadOnScreensAsync = 1898327480; // symbol: localizationPersistence::OnScreensRepositoryBase::LoadAsync
+constexpr uint32_t Localization_LoadOnScreensJob = 2343970148;
 constexpr uint32_t Localization_LoadSubtitles = 772484645;
 constexpr uint32_t Localization_LoadVoiceOvers = 4223669659;
 
