@@ -30,7 +30,7 @@ void App::ExtensionLoader::Configure(const Core::SharedPtr<GameContext>& aContex
 
             for (const auto& group : depot->groups | std::views::reverse)
             {
-                if (group.scope == Red::ArchiveScope::Mod)
+                if (group.scope == Red::ArchiveScope::Mod || group.scope == Red::ArchiveScope::PatchExtra)
                 {
                     if (group.basePath.Length() > 0)
                     {

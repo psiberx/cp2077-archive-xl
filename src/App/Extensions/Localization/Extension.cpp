@@ -209,7 +209,7 @@ bool App::LocalizationExtension::MergeTextPatch(const LanguagePatch& aPatch, Tex
 
     if (aPatch.token)
     {
-        if (aPatch.token->IsFinished())
+        if (aPatch.token->IsLoaded())
         {
             resource = Red::Cast<Red::localizationPersistenceOnScreenEntries>(aPatch.token->resource->root);
         }

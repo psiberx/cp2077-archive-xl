@@ -112,10 +112,11 @@ Red::ArchiveGroup& App::ArchiveService::ResolveArchiveGroup(Red::ResourceDepot* 
     auto firstNonModGroupIndex = firstNonModGroup - aDepot->groups.begin();
 
     aDepot->groups.Emplace(firstNonModGroup);
+    aDepot->groupsFlags = 1;
 
     auto& group = aDepot->groups[firstNonModGroupIndex];
     group.basePath = aBasePath;
-    group.scope = Red::ArchiveScope::Mod;
+    group.scope = Red::ArchiveScope::PatchExtra;
 
     return group;
 }
