@@ -31,9 +31,9 @@ struct ScriptDefinition
     struct Flags
     {
         uint8_t isImported : 1; // 00
-        uint8_t hasBase : 1;    // 01 - baseType is present
-        uint8_t hasUnk30 : 1;   // 02 - unk30 is filled
-        uint8_t isResolved : 1; // 03 - Set by the binder after resolving
+        uint8_t isMod : 1;      // 01
+        uint8_t hasUnk30 : 1;   // 02
+        uint8_t isResolved : 1; // 03
         uint8_t b04 : 1;        // 04
         uint8_t b05 : 1;        // 05
         uint8_t b06 : 1;        // 06
@@ -55,11 +55,13 @@ struct ScriptDefinition
     uint64_t unk18;             // 18
     Flags flags;                // 20
     uint8_t unk21[0x28 - 0x21]; // 21
-    CName baseType;             // 28
+    CName modName;              // 28
     DynArray<CName> unk30;      // 30
 };
 RED4EXT_ASSERT_SIZE(ScriptDefinition, 0x40);
-RED4EXT_ASSERT_OFFSET(ScriptDefinition, baseType, 0x28);
+RED4EXT_ASSERT_OFFSET(ScriptDefinition, name, 0x8);
+RED4EXT_ASSERT_OFFSET(ScriptDefinition, flags, 0x20);
+RED4EXT_ASSERT_OFFSET(ScriptDefinition, modName, 0x28);
 RED4EXT_ASSERT_OFFSET(ScriptDefinition, unk30, 0x30);
 
 struct ScriptFileInfo : ScriptDefinition
@@ -201,7 +203,7 @@ struct ScriptFunction : ScriptDefinition
         uint32_t b09 : 1;          // 09
         uint32_t b10 : 1;          // 0A
         uint32_t b11 : 1;          // 0B
-        uint32_t b12 : 1;          // 0C
+        uint32_t b12 : 1;          // 0C - Annotated
         uint32_t b13 : 1;          // 0D
         uint32_t b14 : 1;          // 0E
         uint32_t isConst : 1;      // 0F

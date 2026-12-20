@@ -2,6 +2,7 @@
 
 #include "Red/Shared/ScriptBundle.hpp"
 #include "Red/Shared/ScriptReport.hpp"
+#include "Red/Shared/ScriptSystem.hpp"
 
 namespace Red
 {
@@ -18,7 +19,6 @@ struct ScriptBinder
 {
     ScriptBinder(CRTTISystem* aRtti, const FileResolver& aFileResolver);
 
-    // bool Bind(ScriptBundle& aData, ScriptReport& aReport);
     bool ResolveNatives(DynArray<ScriptDefinition*>& aDefinitions, ScriptReport& aReport);
     void ResolveTypes(DynArray<ScriptDefinition*>& aDefinitions);
     bool CreateClass(ScriptClass* aClass, ScriptReport& aReport);
@@ -72,6 +72,16 @@ constexpr auto CreateFunction = Core::RawFunc<
 constexpr auto TranslateBytecode = Core::RawFunc<
     /* addr = */ Red::AddressLib::ScriptBinder_TranslateBytecode,
     /* type = */ void (*)(Red::ScriptBinder* aBinder, Red::ScriptDefinition* aDefinition)>();
+
+constexpr auto BindBaseScripts = Core::RawFunc<
+    /* addr = */ Red::AddressLib::ScriptBinder_BindBaseScripts,
+    /* type = */ bool (*)(Red::ScriptBinder* aBinder, Red::ScriptBundle* aBundle, Red::ScriptReport& aReport,
+                          bool a4)>();
+
+constexpr auto BindModdedScripts = Core::RawFunc<
+    /* addr = */ Red::AddressLib::ScriptBinder_BindModdedScripts,
+    /* type = */ bool (*)(Red::ScriptBinder* aBinder, Red::DynArray<Red::ModEnv*>& aModEnvs,
+                          Red::ScriptBundle* aRootBundle, Red::ScriptReport& aReport)>();
 }
 
 namespace Red

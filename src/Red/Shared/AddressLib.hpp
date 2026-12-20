@@ -325,6 +325,8 @@ constexpr uint32_t ScriptBinder_CreateProperties = 3630769678; // symbol: CScrip
 constexpr uint32_t ScriptBinder_ResolveNatives = 2952800760; // symbol: CScriptDataBinder::ResolveImports
 constexpr uint32_t ScriptBinder_ResolveTypes = 1666326197; // symbol: CScriptDataBinder::ResolveTypeRefs
 constexpr uint32_t ScriptBinder_TranslateBytecode = 465573805; // symbol: CScriptDataBinder::LoadOpcodes
+constexpr uint32_t ScriptBinder_BindBaseScripts = 2053055832;
+constexpr uint32_t ScriptBinder_BindModdedScripts = 2335911924;
 
 constexpr uint32_t ScriptBundle_Collect = 1354309996; // symbol: CScriptedDataEnvironment::GetAllObjects
 constexpr uint32_t ScriptBundle_ctor = 3991604425; // symbol: CScriptedDataEnvironment::CScriptedDataEnvironment
