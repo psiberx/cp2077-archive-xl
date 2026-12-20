@@ -225,14 +225,17 @@ bool App::WorldStreamingExtension::PatchSector(Red::worldStreamingSector* aSecto
             else if (nodeMutation.nodeType == InstancedMeshNodeType)
             {
                 auto* meshNode = Red::Cast<Red::worldInstancedMeshNode>(nodeDefinition);
-                auto instanceCount = meshNode->transformRanges[nodeSetup.innerNodeIndex].numTransforms;
-                if (instanceCount != nodeMutation.expectedElements)
+                if (nodeSetup.innerNodeIndex < meshNode->transformRanges.Size())
                 {
-                    LogError(R"([{}] {}: The target node #{} has {} instance(s), but the mod expects {}.)",
-                             ExtensionName, aSectorMod.mod, nodeMutation.nodeIndex,
-                             instanceCount, nodeMutation.expectedElements);
-                    nodeValidationPassed = false;
-                    continue;
+                    auto instanceCount = meshNode->transformRanges[nodeSetup.innerNodeIndex].numTransforms;
+                    if (instanceCount != nodeMutation.expectedElements)
+                    {
+                        LogError(R"([{}] {}: The target node #{} has {} instance(s), but the mod expects {}.)",
+                                 ExtensionName, aSectorMod.mod, nodeMutation.nodeIndex,
+                                 instanceCount, nodeMutation.expectedElements);
+                        nodeValidationPassed = false;
+                        continue;
+                    }
                 }
             }
             else if (nodeMutation.nodeType == InstancedDestructibleNodeType)
@@ -359,14 +362,18 @@ bool App::WorldStreamingExtension::PatchSector(Red::worldStreamingSector* aSecto
             else if (nodeDeletion.nodeType == InstancedMeshNodeType)
             {
                 auto* meshNode = Red::Cast<Red::worldInstancedMeshNode>(nodeDefinition);
-                auto instanceCount = meshNode->transformRanges[nodeSetup.innerNodeIndex].numTransforms;
-                if (instanceCount != nodeDeletion.expectedElements)
+
+                if (nodeSetup.innerNodeIndex < meshNode->transformRanges.Size())
                 {
-                    LogError(R"([{}] {}: The target node #{} has {} instance(s), but the mod expects {}.)",
-                             ExtensionName, aSectorMod.mod, nodeDeletion.nodeIndex,
-                             instanceCount, nodeDeletion.expectedElements);
-                    nodeValidationPassed = false;
-                    continue;
+                    auto instanceCount = meshNode->transformRanges[nodeSetup.innerNodeIndex].numTransforms;
+                    if (instanceCount != nodeDeletion.expectedElements)
+                    {
+                        LogError(R"([{}] {}: The target node #{} has {} instance(s), but the mod expects {}.)",
+                                 ExtensionName, aSectorMod.mod, nodeDeletion.nodeIndex,
+                                 instanceCount, nodeDeletion.expectedElements);
+                        nodeValidationPassed = false;
+                        continue;
+                    }
                 }
             }
             else if (nodeDeletion.nodeType == InstancedDestructibleNodeType)
@@ -615,27 +622,32 @@ bool App::WorldStreamingExtension::PatchSector(Red::worldStreamingSector* aSecto
             if (nodeMutation.nodeType == InstancedMeshNodeType)
             {
                 auto meshNode = Red::Cast<Red::worldInstancedMeshNode>(nodeDefinition);
-                auto startIndex = meshNode->transformRanges[nodeSetup.innerNodeIndex].transformStartIndex;
 
-                for (const auto& elementMutation : nodeMutation.elementMutations)
+                if (nodeSetup.innerNodeIndex < meshNode->transformRanges.Size())
                 {
-                    auto& instanceTransform = meshNode->cookedWorldTransformsBuffer[startIndex + elementMutation.elementIndex];
+                    auto startIndex = meshNode->transformRanges[nodeSetup.innerNodeIndex].transformStartIndex;
 
-                    if (elementMutation.modifyPosition)
+                    for (const auto& elementMutation : nodeMutation.elementMutations)
                     {
-                        instanceTransform.transform.Position = elementMutation.position;
-                    }
+                        auto& instanceTransform = meshNode->cookedWorldTransformsBuffer[startIndex + elementMutation.elementIndex];
 
-                    if (elementMutation.modifyOrientation)
-                    {
-                        instanceTransform.transform.Orientation = elementMutation.orientation;
-                    }
+                        if (elementMutation.modifyPosition)
+                        {
+                            instanceTransform.transform.Position = elementMutation.position;
+                        }
 
-                    if (elementMutation.modifyScale)
-                    {
-                        instanceTransform.scale = elementMutation.scale;
+                        if (elementMutation.modifyOrientation)
+                        {
+                            instanceTransform.transform.Orientation = elementMutation.orientation;
+                        }
+
+                        if (elementMutation.modifyScale)
+                        {
+                            instanceTransform.scale = elementMutation.scale;
+                        }
                     }
                 }
+
                 continue;
             }
 
@@ -723,14 +735,18 @@ bool App::WorldStreamingExtension::PatchSector(Red::worldStreamingSector* aSecto
             if (nodeDeletion.nodeType == InstancedMeshNodeType)
             {
                 auto* meshNode = Red::Cast<Red::worldInstancedMeshNode>(nodeDefinition);
-                auto startIndex = meshNode->transformRanges[nodeSetup.innerNodeIndex].transformStartIndex;
 
-                for (const auto& elementDeletion : nodeDeletion.elementDeletions)
+                if (nodeSetup.innerNodeIndex < meshNode->transformRanges.Size())
                 {
-                    auto& transform = meshNode->cookedWorldTransformsBuffer[startIndex + elementDeletion.elementIndex];
-                    transform.scale.X = 0;
-                    transform.scale.Y = 0;
-                    transform.scale.Z = 0;
+                    auto startIndex = meshNode->transformRanges[nodeSetup.innerNodeIndex].transformStartIndex;
+
+                    for (const auto& elementDeletion : nodeDeletion.elementDeletions)
+                    {
+                        auto& transform = meshNode->cookedWorldTransformsBuffer[startIndex + elementDeletion.elementIndex];
+                        transform.scale.X = 0;
+                        transform.scale.Y = 0;
+                        transform.scale.Z = 0;
+                    }
                 }
 
                 continue;
@@ -753,15 +769,20 @@ bool App::WorldStreamingExtension::PatchSector(Red::worldStreamingSector* aSecto
         if (nodeDeletion.nodeType == InstancedMeshNodeType)
         {
             auto* meshNode = Red::Cast<Red::worldInstancedMeshNode>(nodeDefinition);
-            auto startIndex = meshNode->transformRanges[nodeSetup.innerNodeIndex].transformStartIndex;
-            auto numElements = meshNode->transformRanges[nodeSetup.innerNodeIndex].numTransforms;
-            for (auto i = 0; i < numElements; ++i)
+
+            if (nodeSetup.innerNodeIndex < meshNode->transformRanges.Size())
             {
-                auto& transform = meshNode->cookedWorldTransformsBuffer[startIndex + i];
-                transform.scale.X = 0;
-                transform.scale.Y = 0;
-                transform.scale.Z = 0;
+                auto startIndex = meshNode->transformRanges[nodeSetup.innerNodeIndex].transformStartIndex;
+                auto numElements = meshNode->transformRanges[nodeSetup.innerNodeIndex].numTransforms;
+                for (auto i = 0; i < numElements; ++i)
+                {
+                    auto& transform = meshNode->cookedWorldTransformsBuffer[startIndex + i];
+                    transform.scale.X = 0;
+                    transform.scale.Y = 0;
+                    transform.scale.Z = 0;
+                }
             }
+
             continue;
         }
 
@@ -783,11 +804,7 @@ bool App::WorldStreamingExtension::PatchSector(Red::worldStreamingSector* aSecto
 
         nodeSetup.transform.position.Z = -2000;
         nodeSetup.globalNodeID = 0;
-
-        if (aSector->compiled.buffer.version >= 68)
-        {
-            nodeSetup.innerNodeIndex = -1;
-        }
+        nodeSetup.innerNodeIndex = -1;
     }
 
     return true;
