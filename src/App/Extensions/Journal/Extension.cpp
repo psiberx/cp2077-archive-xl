@@ -3,7 +3,7 @@
 #include "Red/Shared/JobQueue.hpp"
 #include "Red/Shared/Localization.hpp"
 #include "Red/Shared/NodeRef.hpp"
-#include "Red/WorldNode.hpp"
+#include "Red/Shared/WorldNodeInstance.hpp"
 
 namespace
 {

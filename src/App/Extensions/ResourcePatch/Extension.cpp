@@ -8,7 +8,7 @@
 #include "Red/Shared/DataBuffer.hpp"
 #include "Red/Shared/EntityBuilder.hpp"
 #include "Red/Shared/Mesh.hpp"
-#include "Red/StreamingWorld.hpp"
+#include "Red/Shared/StreamingWorld.hpp"
 
 namespace
 {

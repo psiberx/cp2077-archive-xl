@@ -241,10 +241,6 @@ constexpr auto GetActorPhysxPtr = Core::RawFunc<
     /* addr = */ Red::AddressLib::PhysicsProxy_GetActorPhysxPtr,
     /* type = */ void* (*)(uint32_t aProxyID, uint32_t aActorIndex)>();
 
-constexpr auto GetActorWorldTransform = Core::RawFunc<
-    /* addr = */ Red::AddressLib::PhysicsProxy_GetActorWorldTransform,
-    /* type = */ void (*)(Red::Transform& aOut, uint32_t aProxyID, uint32_t aActorIndex)>();
-
 constexpr auto GetShapeGeometry = Core::RawFunc<
     /* addr = */ Red::AddressLib::PhysicsProxy_GetShapeGeometry,
     /* type = */ void (*)(Red::PhysicsGeometryWrapper& aOut, uint32_t aProxyID, uint32_t aActorIndex, uint32_t aShapeIndex)>();

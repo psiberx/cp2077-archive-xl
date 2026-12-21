@@ -8,6 +8,12 @@ struct EventManager {};
 namespace Raw::inkLayer
 {
 using EventBroker = Core::OffsetPtr<0xA8, void*>;
+
+constexpr auto AttachLibraryInstance = Core::RawFunc<
+    /* addr = */ Red::AddressLib::InkLayer_AttachLibraryInstance,
+    /* type = */ void (*)(Red::inkLayer* aLayer,
+                          const Red::Handle<Red::inkWidgetLibraryItemInstance>& aInstance,
+                          const Red::Handle<Red::inkWidgetLibraryResource>& aLibrary)>();
 }
 
 namespace Raw::inkLayerProxy
@@ -40,6 +46,13 @@ constexpr auto ScriptReparent = Core::RawFunc<
 constexpr auto TriggerEvent = Core::RawFunc<
     /* addr = */ Red::AddressLib::InkWidget_TriggerEvent,
     /* type = */ bool (*)(void* aManager, Red::CName aName, Red::Handle<Red::Event> aObject)>();
+
+constexpr auto SpawnFromLibrary = Core::RawFunc<
+    /* addr = */ Red::AddressLib::InkWidget_SpawnFromLibrary,
+    /* type = */ void (*)(Red::Handle<Red::inkWidgetLibraryItemInstance>& aOut,
+                          const Red::Handle<Red::inkWidget>& aParent,
+                          const Red::Handle<Red::inkWidgetLibraryResource>& aLibrary,
+                          Red::CName aItemName)>();
 }
 
 namespace Raw::inkCompoundWidget
@@ -80,7 +93,7 @@ namespace Red
 template<typename T>
 Handle<T> GetClosestWidget(const Handle<inkWidget>& aWidget)
 {
-    auto closestWidget = Cast<T>(aWidget);
+    auto closestWidget = aWidget;
 
     while (true)
     {
@@ -89,9 +102,14 @@ Handle<T> GetClosestWidget(const Handle<inkWidget>& aWidget)
             break;
         }
 
+        if (auto typeWidget = Cast<T>(closestWidget))
+        {
+            return typeWidget;
+        }
+
         {
             std::shared_lock _(aWidget->parentLock);
-            closestWidget = Cast<T>(aWidget->parentWidget.Lock());
+            closestWidget = closestWidget->parentWidget.Lock();
         }
     }
 
@@ -117,7 +135,7 @@ T* GetClosestWidget(inkWidget* aWidget)
 
         {
             std::shared_lock _(aWidget->parentLock);
-            closestWidget = Cast<T>(aWidget->parentWidget.Lock());
+            closestWidget = closestWidget->parentWidget.Lock();
         }
     }
 

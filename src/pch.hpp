@@ -31,6 +31,7 @@
 #include <RED4ext/Scripting/Natives/Generated/AreaShapeOutline.hpp>
 #include <RED4ext/Scripting/Natives/Generated/CMaterialInstance.hpp>
 #include <RED4ext/Scripting/Natives/Generated/CMesh.hpp>
+#include <RED4ext/Scripting/Natives/Generated/CParticleSystem.hpp>
 #include <RED4ext/Scripting/Natives/Generated/CurveSet.hpp>
 #include <RED4ext/Scripting/Natives/Generated/EInputAction.hpp>
 #include <RED4ext/Scripting/Natives/Generated/EInputKey.hpp>
@@ -145,6 +146,7 @@
 #include <RED4ext/Scripting/Natives/Generated/quest/SocketType.hpp>
 #include <RED4ext/Scripting/Natives/Generated/quest/StartNodeDefinition.hpp>
 #include <RED4ext/Scripting/Natives/Generated/red/TagList.hpp>
+#include <RED4ext/Scripting/Natives/Generated/rend/PostFx_ScanningState.hpp>
 #include <RED4ext/Scripting/Natives/Generated/rend/RenderMeshBlob.hpp>
 #include <RED4ext/Scripting/Natives/Generated/rend/RenderMorphTargetMeshBlob.hpp>
 #include <RED4ext/Scripting/Natives/Generated/world/AdvertisementNode.hpp>
@@ -163,6 +165,7 @@
 #include <RED4ext/Scripting/Natives/Generated/world/EntityNode.hpp>
 #include <RED4ext/Scripting/Natives/Generated/world/EnvironmentAreaParameters.hpp>
 #include <RED4ext/Scripting/Natives/Generated/world/EnvironmentDefinition.hpp>
+#include <RED4ext/Scripting/Natives/Generated/world/FoliageCompiledResource.hpp>
 #include <RED4ext/Scripting/Natives/Generated/world/FoliageNode.hpp>
 #include <RED4ext/Scripting/Natives/Generated/world/GlobalNodeID.hpp>
 #include <RED4ext/Scripting/Natives/Generated/world/INodeInstance.hpp>
