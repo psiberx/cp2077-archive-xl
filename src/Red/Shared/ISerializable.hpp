@@ -2,6 +2,13 @@
 
 #include "Red/Shared/Serialization.hpp"
 
+namespace Raw::ISerializable
+{
+constexpr auto CreateHandle = Core::RawFunc<
+    /* addr = */ Red::AddressLib::ISerializable_CreateHandle,
+    /* type = */ void* (*)(Red::Handle<Red::ISerializable>& aHandle, Red::ISerializable* aObject)>();
+}
+
 namespace Raw::ObjectTools
 {
 constexpr auto CopyObject = Core::RawFunc<

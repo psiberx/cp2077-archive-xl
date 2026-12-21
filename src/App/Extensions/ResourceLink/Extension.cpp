@@ -2,7 +2,7 @@
 #include "App/Extensions/ResourceMeta/Extension.hpp"
 #include "App/Shared/ResourcePathRegistry.hpp"
 #include "Core/Facades/Container.hpp"
-#include "Red/ResourceLoader.hpp"
+#include "Red/Shared/ResourceLoader.hpp"
 
 namespace
 {

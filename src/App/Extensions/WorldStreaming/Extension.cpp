@@ -1,6 +1,7 @@
 #include "Extension.hpp"
 #include "App/Extensions/ResourcePatch/Extension.hpp"
-#include "Red/CommunitySystem.hpp"
+#include "Red/Shared/StreamingSector.hpp"
+#include "Red/Shared/WorkspotManager.hpp"
 
 namespace
 {

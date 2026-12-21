@@ -2,8 +2,6 @@
 
 #include "App/Extensions/ExtensionBase.hpp"
 #include "App/Extensions/WorldStreaming/Config.hpp"
-#include "Red/StreamingSector.hpp"
-#include "Red/StreamingWorld.hpp"
 
 namespace App
 {
