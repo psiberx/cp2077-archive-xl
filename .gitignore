@@ -2,6 +2,8 @@
 /.vs
 /.vscode
 /.xmake
+/build/*
+!/build/config/
 /bundle/.projectFiles
 /bundle/packed
 /bundle/source/archive
@@ -9,12 +11,10 @@
 /bundle/*.zip
 /bundle/custom_refs.txt
 /bundle/fileTreeState.json
-/build
 /dev
-/src/App/Project.hpp
-/src/App/Version.rc
+/src/App/Staging
 /tools/wkit/layout.xml
 ~$*
-*.local.md
+*.local.*
+*.lock
 *.log
-CMakeLists.txt

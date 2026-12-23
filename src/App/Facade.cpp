@@ -30,7 +30,7 @@ Red::CString App::Facade::ResolveDynamicAppearanceString(const Red::WeakHandle<R
 }
 
 Red::CString App::Facade::ResolveDynamicAppearancePath(const Red::WeakHandle<Red::GameObject>& aPuppet,
-                                                         const Red::CString& aAppearance, const Red::CString& aPath)
+                                                       const Red::CString& aAppearance, const Red::CString& aPath)
 {
     auto controller = GarmentExtension::GetDynamicAppearanceController();
     auto pathRegistry = Core::Resolve<ResourcePathRegistry>();

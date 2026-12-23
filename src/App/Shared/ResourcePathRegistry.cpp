@@ -1,11 +1,10 @@
 #include "ResourcePathRegistry.hpp"
-#include "App/Project.hpp"
 #include "Red/Shared/ResourcePath.hpp"
 #include "Red/Shared/SharedStorage.hpp"
 
 namespace
 {
-constexpr auto SharedInstanceName = Red::CName("ResourcePathRegistryV3" BUILD_SUFFIX);
+constexpr auto SharedInstanceName = Red::CName("ResourcePathRegistryV4" BUILD_SUFFIX);
 }
 
 App::ResourcePathRegistry::ResourcePathRegistry(const std::filesystem::path& aPreloadPath)

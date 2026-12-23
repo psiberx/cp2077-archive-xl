@@ -4,24 +4,25 @@
 #define X_RTTI_STR2(x) X_RTTI_STR1(x)
 #define X_RTTI_LOCATION __FILE__ ":" X_RTTI_STR2(__LINE__)
 
-// The registrar of a definition is an `inline static` member of a class template specialization
-// (Red::ClassDefinition<T>::s_registrar). MSVC instantiates it eagerly. Clang and GCC instantiate it only when it is
-// odr-used, so without this every RTTI_DEFINE_* of the plugin silently never registers. Taking the address in a
-// variable the linker must keep (`used`) odr-uses it. Empty on MSVC.
+#define X_RTTI_CONCAT_IMPL(a, b) a##b
+#define X_RTTI_CONCAT(a, b) X_RTTI_CONCAT_IMPL(a, b)
+
 #if defined(__clang__) || defined(__GNUC__)
-#define X_RTTI_CAT2(a, b) a##b
-#define X_RTTI_CAT(a, b) X_RTTI_CAT2(a, b)
 #define X_RTTI_FORCE_REGISTRAR(...) \
-    [[maybe_unused]] __attribute__((used)) static const void* const X_RTTI_CAT(x_rtti_force_, __COUNTER__) = &__VA_ARGS__::s_registrar;
+    [[maybe_unused]] __attribute__((used)) static const void* const X_RTTI_CONCAT(s_rttiForce, __COUNTER__) = \
+        &__VA_ARGS__::s_registrar;
 #else
-#define X_RTTI_FORCE_REGISTRAR(...)
+#define X_RTTI_FORCE_REGISTRAR(...) \
+    inline static void* volatile X_RTTI_CONCAT(s_rttiForce, __COUNTER__) = []() noexcept { \
+        return reinterpret_cast<void*>(&__VA_ARGS__::s_registrar); \
+    }();
 #endif
 
 #define X_RTTI_TYPENAME(...) Red::Detail::ResolveBaseTypeNameStr<__VA_ARGS__>()
 
 #define X_RTTI_NAME_SV(...) []() constexpr noexcept { \
-  constexpr auto _name = ::nameof::detail::pretty_name(#__VA_ARGS__); \
-  return ::nameof::cstring<_name.size()>{_name}; }()
+    constexpr auto _name = ::nameof::detail::pretty_name(#__VA_ARGS__); \
+    return ::nameof::cstring<_name.size()>{_name}; }()
 #define X_RTTI_NAME(...) X_RTTI_NAME_SV(__VA_ARGS__).data()
 
 #define X_RTTI_GETTER_NAME_SV(_member) []() constexpr noexcept { \

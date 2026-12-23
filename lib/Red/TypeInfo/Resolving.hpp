@@ -586,12 +586,12 @@ inline const WeakHandle<R>& CastWeak(const WeakHandle<T>& aObject)
 }
 
 template<typename T>
-inline bool IsInstanceOf(CClass* aType)
+inline bool IsSame(CClass* aType)
 {
     return aType->IsA(Red::GetClass<T>());
 }
 
-inline bool IsInstanceOf(CClass* aType, CName aClassName)
+inline bool IsSame(CClass* aType, CName aClassName)
 {
     return aType->IsA(Red::GetClass(aClassName));
 }

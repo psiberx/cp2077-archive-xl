@@ -1,5 +1,4 @@
 #include "App/Application.hpp"
-#include "App/Project.hpp"
 #include "Core/Facades/Hook.hpp"
 #include "Core/Facades/Runtime.hpp"
 

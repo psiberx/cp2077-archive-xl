@@ -1,7 +1,5 @@
 #pragma once
 
-#include "App/Project.hpp"
-
 namespace App
 {
 class Facade : public Red::IScriptable

@@ -159,6 +159,7 @@ class RawPtr : public RawBase
 {
 public:
     using Type = std::conditional_t<std::is_void_v<std::remove_pointer_t<T>>, void*, std::remove_pointer_t<T>>;
+    using ConstType = std::add_const_t<Type>;
 
     static constexpr auto target = A;
     static constexpr bool indirect = std::is_pointer_v<T> && !std::is_void_v<std::remove_pointer_t<T>>;
@@ -253,7 +254,7 @@ public:
         return *reinterpret_cast<T*>(GetAddress());
     }
 
-    static void Set(const Type& aValue)
+    static void Set(ConstType& aValue)
     {
         Ref() = aValue;
     }

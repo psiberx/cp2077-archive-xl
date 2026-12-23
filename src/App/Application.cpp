@@ -6,7 +6,6 @@
 #include "App/Migration.hpp"
 #include "App/Patches/EntitySpawnerPatch.hpp"
 #include "App/Patches/WorldWidgetLimitPatch.hpp"
-#include "App/Project.hpp"
 #include "App/Shared/ResourcePathRegistry.hpp"
 #include "Core/Foundation/RuntimeProvider.hpp"
 #include "Support/MinHook/MinHookProvider.hpp"

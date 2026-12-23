@@ -1,1 +1,1 @@
-Select-String -Path "src/App/Project.hpp" -Pattern """(\d+\.\d+\.\d+)""" -List | %{"$($_.Matches.Groups[1])"} | Write-Output
+Get-Content CMakeLists.txt -Raw | Select-String -Pattern "(?s)project.+?VERSION (\d+\.\d+\.\d+)" -List | %{ "$( $_.Matches.Groups[1] )" } | Write-Output

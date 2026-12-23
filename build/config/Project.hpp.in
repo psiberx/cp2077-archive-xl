@@ -1,0 +1,17 @@
+#pragma once
+
+#define BUILD_PROFILE "${BUILD_PROFILE}"
+#define BUILD_SUFFIX ".${BUILD_PROFILE}"
+
+#include <semver.hpp>
+
+namespace App::Project
+{
+constexpr auto Name = "${PROJECT_NAME}";
+constexpr auto Author = "psiberx";
+
+constexpr auto NameW = L"${PROJECT_NAME}";
+constexpr auto AuthorW = L"psiberx";
+
+constexpr auto Version = semver::from_string_noexcept("${PROJECT_VERSION}").value();
+}
