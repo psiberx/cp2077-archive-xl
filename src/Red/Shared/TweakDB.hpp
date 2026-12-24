@@ -263,12 +263,31 @@ struct TweakDBFlatAccessor
 {
     operator T*() const
     {
+        EnsureValid();
+
         return GetFlatPtr<T>(id);
     }
 
     operator T&() const
     {
+        EnsureValid();
+
         return *GetFlatPtr<T>(id);
+    }
+
+    void EnsureValid()
+    {
+        // TODO
+    }
+
+    bool IsValid() const
+    {
+        return generation == TweakDB::Get()->unk160;
+    }
+
+    void Invalidate()
+    {
+        generation -= 1;
     }
 
     TweakDBID id;             // 00

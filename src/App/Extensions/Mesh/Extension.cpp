@@ -873,7 +873,7 @@ std::pair<Red::ResourcePath, bool> App::MeshExtension::ExpandResourcePath(Red::R
                                                                           const Core::SharedPtr<MeshState>& aState)
 {
     auto& controller = GarmentExtension::GetDynamicAppearanceController();
-    auto pathStr = controller->GetPathString(aPath);
+    auto pathStr = s_resourcePathRegistry->ResolvePath(aPath);
 
     if (!controller->IsDynamicValue(pathStr))
     {

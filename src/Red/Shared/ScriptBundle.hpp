@@ -103,22 +103,22 @@ struct ScriptProperty : ScriptDefinition
 {
     struct Flags
     {
-        uint16_t isImported : 1; // 00
-        uint16_t b01 : 1;        // 01
-        uint16_t b02 : 1;        // 02
-        uint16_t b03 : 1;        // 03
-        uint16_t b04 : 1;        // 04
-        uint16_t b05 : 1;        // 05
-        uint16_t b06 : 1;        // 06
-        uint16_t b07 : 1;        // 07
-        uint16_t b08 : 1;        // 08
-        uint16_t b09 : 1;        // 09
-        uint16_t b10 : 1;        // 0A
-        uint16_t b11 : 1;        // 0B
-        uint16_t b12 : 1;        // 0C
-        uint16_t b13 : 1;        // 0D
-        uint16_t b14 : 1;        // 0E
-        uint16_t b15 : 1;        // 0F
+        uint16_t isImported : 1;   // 00
+        uint16_t isEditable : 1;   // 01
+        uint16_t b02 : 1;          // 02
+        uint16_t b03 : 1;          // 03
+        uint16_t b04 : 1;          // 04
+        uint16_t b05 : 1;          // 05
+        uint16_t b06 : 1;          // 06
+        uint16_t b07 : 1;          // 07
+        uint16_t isPersistent : 1; // 08
+        uint16_t b09 : 1;          // 09
+        uint16_t b10 : 1;          // 0A
+        uint16_t b11 : 1;          // 0B
+        uint16_t b12 : 1;          // 0C
+        uint16_t b13 : 1;          // 0D
+        uint16_t b14 : 1;          // 0E
+        uint16_t b15 : 1;          // 0F
     };
 
     CProperty* rttiProp;                // 40
@@ -217,11 +217,11 @@ struct ScriptFunction : ScriptDefinition
     DynArray<ScriptParameter*> params;   // 58
     DynArray<ScriptLocalVar*> localVars; // 68
     HashMap<CName, CString> attributes;  // 78
-    uint64_t unkA8;                      // A8
-    uint64_t unkB0;                      // B0
+    CName annotClassName;                // A8
+    CName annotFunctionName;             // B0
     ReturnValue returnValue;             // B8
-    ScriptFunction* baseFunction;        // C8
-    ScriptClass* baseClass;              // D0
+    ScriptFunction* annotFunction;       // C8
+    ScriptClass* annotClass;             // D0
     ScriptFunction* unkD8;               // D8
     DynArray<CName> overriddenNames;     // E0
     ScriptFunction* overridden;          // F0

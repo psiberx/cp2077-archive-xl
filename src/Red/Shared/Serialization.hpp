@@ -639,7 +639,7 @@ RED4EXT_ASSERT_OFFSET(ProcessedBufferInfo, result, 0x10);
 
 struct BinarySaver
 {
-    using ResourcePathResolver = std::function<std::string(uint64_t)>;
+    using ResourcePathResolver = std::function<std::string_view(uint64_t)>;
 
     static void SetupNames(const StructureMapper& aMapper, FileTablesBuilder& aBuilder);
     static void SetupImports(const StructureMapper& aMapper, FileTablesBuilder& aBuilder);
@@ -1426,16 +1426,14 @@ inline void BinarySaver::SetupImports(const StructureMapper& aMapper, FileTables
             continue;
         }
 
-        std::string path;
+        std::string_view path;
         if (s_resourcePathResolver)
         {
             path = s_resourcePathResolver(import.hash);
         }
 
-        StringView view{path.data(), static_cast<uint32_t>(path.size())};
-
         FileTables::Import entry{};
-        entry.offset = aBuilder.MapString(view);
+        entry.offset = aBuilder.MapString(path);
 
         if (import.isSoft)
         {

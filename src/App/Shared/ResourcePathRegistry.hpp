@@ -14,23 +14,40 @@ class ResourcePathRegistry
 public:
     ResourcePathRegistry(const std::filesystem::path& aPreloadPath = {});
 
-    [[nodiscard]] std::string ResolvePath(Red::ResourcePath aPath);
-    [[nodiscard]] std::string ResolvePathOrHash(Red::ResourcePath aPath);
+    Red::ResourcePath RegisterPath(std::string_view aPathStr);
+    void RegisterPath(Red::ResourcePath aPath, std::string_view aPathStr);
 
-    Red::ResourcePath RegisterPath(const std::string& aPathStr);
-    void RegisterPath(Red::ResourcePath aPath, const std::string& aPathStr);
+    [[nodiscard]] std::string_view ResolvePath(Red::ResourcePath aPath);
+    [[nodiscard]] std::string_view ResolvePathOrHash(Red::ResourcePath aPath);
 
 protected:
+    static constexpr size_t InitialPathMapSize = 500000;
+    static constexpr size_t DefaultArenaSize = 4 * 1024 * 1024;
+
+    struct PathStorage
+    {
+        void Reserve(size_t aSize);
+        std::string_view Register(Red::ResourcePath aPath, std::string_view aStr);
+        bool Contains(Red::ResourcePath aPath) const;
+        std::string_view Resolve(Red::ResourcePath aPath);
+        std::string_view AllocateString(std::string_view aStr);
+
+        Core::Map<Red::ResourcePath, std::string_view> map;
+        Core::Vector<Core::Vector<char>> chunks;
+        size_t cursor{0};
+    };
+
     struct SharedInstance
     {
-        Red::SharedSpinLock m_lock;
-        Core::Map<Red::ResourcePath, std::string> m_map;
-        bool m_preloaded{false};
-        bool m_initialized{false};
+        Red::SharedSpinLock lock;
+        bool initialized{false};
+        bool preloaded{false};
+        PathStorage pathStorage;
+        PathStorage hashStorage;
     };
 
     void OnBootstrap() override;
-    static void OnCreatePath(Red::ResourcePath* aPath, Red::StringView* aPathStr);
+    static void OnEngineCreatePath(Red::ResourcePath* aPath, Red::StringView* aPathStr);
 
     inline static SharedInstance* s_instance;
     inline static std::filesystem::path s_preloadPath;

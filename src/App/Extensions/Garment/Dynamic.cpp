@@ -432,7 +432,7 @@ Red::ResourcePath App::DynamicAppearanceController::ResolvePath(const Red::WeakH
                                                                 const DynamicPartList& aVariant,
                                                                 Red::ResourcePath aPath)
 {
-    const auto pathStr = GetPathString(aPath);
+    const auto pathStr = m_pathRegistry->ResolvePath(aPath);
 
     if (!IsDynamicValue(pathStr))
     {
@@ -904,17 +904,6 @@ bool App::DynamicAppearanceController::IsDynamicValue(const Red::StringView& aVa
 bool App::DynamicAppearanceController::IsDynamicValue(Red::CName aValue) const
 {
     return IsDynamicValue(aValue.ToString());
-}
-
-std::string App::DynamicAppearanceController::GetPathString(Red::ResourcePath aPath) const
-{
-    return m_pathRegistry->ResolvePath(aPath);
-}
-
-std::string App::DynamicAppearanceController::GetPathStringOrHash(Red::ResourcePath aPath) const
-{
-    auto pathStr = m_pathRegistry->ResolvePath(aPath);
-    return !pathStr.empty() ? pathStr : std::to_string(aPath.hash);
 }
 
 bool App::DynamicAppearanceController::SupportsDynamicAppearance(const Red::EntityTemplate* aTemplate)

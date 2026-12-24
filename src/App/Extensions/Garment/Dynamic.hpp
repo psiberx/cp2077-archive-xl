@@ -111,9 +111,6 @@ public:
     void MarkDynamicAppearanceName(Red::CName& aAppearanceName, DynamicAppearanceName& aSelector);
     std::string_view GetBaseAppearanceName(Red::CName aAppearanceName);
 
-    [[nodiscard]] std::string GetPathString(Red::ResourcePath aPath) const;
-    [[nodiscard]] std::string GetPathStringOrHash(Red::ResourcePath aPath) const;
-
     static bool IsMale(const Red::Handle<Red::Entity>& aEntity);
 
     [[nodiscard]] bool IsDynamicValue(const char* aValue) const;

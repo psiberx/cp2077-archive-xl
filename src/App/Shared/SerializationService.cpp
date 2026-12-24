@@ -23,7 +23,7 @@ void App::SerializationService::OnBootstrap()
         s_instance->m_initialized = true;
 
         Red::BinarySaver::EnableCompression();
-        Red::BinarySaver::SetResourcePathResolver([](uint64_t aPathHash) -> std::string {
+        Red::BinarySaver::SetResourcePathResolver([](uint64_t aPathHash) {
             return s_pathRegistry->ResolvePath(aPathHash);
         });
 
