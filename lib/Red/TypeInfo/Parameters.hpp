@@ -77,6 +77,11 @@ struct Optional<T, 0>
         return value;
     }
 
+    inline operator const T&() const
+    {
+        return value;
+    }
+
     [[nodiscard]] inline T* operator->()
     {
         return &value;

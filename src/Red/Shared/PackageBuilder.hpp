@@ -30,12 +30,12 @@ struct EntityLayoutSaver : PackageLayoutSaver
     void OnWriteUserLayout(PackageStream& aStream) override;
     uint32_t OnGetUserLayoutSize() override;
 
-    int16_t rootIndex;   // 08
+    int16_t entityIndex; // 08
     int16_t objectCount; // 0A
     Span<CRUID> cruids;  // 10
 };
 RED4EXT_ASSERT_SIZE(EntityLayoutSaver, 0x20);
-RED4EXT_ASSERT_OFFSET(EntityLayoutSaver, rootIndex, 0x8);
+RED4EXT_ASSERT_OFFSET(EntityLayoutSaver, entityIndex, 0x8);
 RED4EXT_ASSERT_OFFSET(EntityLayoutSaver, objectCount, 0xA);
 RED4EXT_ASSERT_OFFSET(EntityLayoutSaver, cruids, 0x10);
 
@@ -99,7 +99,9 @@ struct PackageBuilder
 
     uint32_t WriteObject(ISerializable* aObject);
     uint32_t WriteObject(ISerializable* aObject, void* aDefault);
+    void OverrideObject(uint32_t aIndex, ISerializable* aObject);
     void OverrideObject(uint32_t aIndex, ISerializable* aObject, void* aDefault);
+    void RemoveObject(uint32_t aIndex, bool a2);
 
     Handle<ISerializable> ReadRootObject(uint32_t aIndex);
     Handle<ISerializable> ReadObject(uint32_t aIndex);
@@ -162,6 +164,10 @@ constexpr auto OverrideObject = Core::RawFunc<
     /* type = */ void (*)(Red::PackageBuilder* aBuilder, uint32_t aIndex, Red::ISerializable* aObject,
                           void* aDefault)>();
 
+constexpr auto RemoveObject = Core::RawFunc<
+    /* addr = */ Red::AddressLib::PackageBuilder_RemoveObject,
+    /* type = */ void (*)(Red::PackageBuilder* aBuilder, uint32_t aIndex, bool a3)>();
+
 constexpr auto ReadObject = Core::RawFunc<
     /* addr = */ Red::AddressLib::PackageBuilder_ReadObject,
     /* type = */ void (*)(Red::PackageBuilder* aBuilder, Red::Handle<Red::ISerializable>& aOut, uint32_t aIndex)>();
@@ -189,13 +195,13 @@ inline uint32_t PackageDefaultSaver::OnGetUserLayoutSize()
 }
 
 inline EntityLayoutSaver::EntityLayoutSaver()
-    : rootIndex(-1)
+    : entityIndex(-1)
     , objectCount(0)
 {
 }
 
 inline EntityLayoutSaver::EntityLayoutSaver(CRUID aRoot, const Span<CRUID>& aObjects)
-    : rootIndex(-1)
+    : entityIndex(-1)
     , objectCount(static_cast<int16_t>(aObjects.Size()))
     , cruids(aObjects)
 {
@@ -203,14 +209,14 @@ inline EntityLayoutSaver::EntityLayoutSaver(CRUID aRoot, const Span<CRUID>& aObj
     {
         if (cruids[i].unk00 == aRoot.unk00)
         {
-            rootIndex = i;
+            entityIndex = i;
             break;
         }
     }
 }
 
 inline EntityLayoutSaver::EntityLayoutSaver(int16_t aRootIndex, const Span<CRUID>& aObjects)
-    : rootIndex(aRootIndex)
+    : entityIndex(aRootIndex)
     , objectCount(static_cast<int16_t>(aObjects.Size()))
     , cruids(aObjects)
 {
@@ -218,14 +224,14 @@ inline EntityLayoutSaver::EntityLayoutSaver(int16_t aRootIndex, const Span<CRUID
 
 inline void EntityLayoutSaver::OnWriteUserLayout(PackageStream& aStream)
 {
-    aStream.Write(&rootIndex, sizeof(rootIndex));
+    aStream.Write(&entityIndex, sizeof(entityIndex));
     aStream.Write(&objectCount, sizeof(objectCount));
     aStream.Write(cruids.Data(), cruids.Size());
 }
 
 inline uint32_t EntityLayoutSaver::OnGetUserLayoutSize()
 {
-    return sizeof(rootIndex) + sizeof(objectCount) + (sizeof(CRUID) * objectCount);
+    return sizeof(entityIndex) + sizeof(objectCount) + (sizeof(CRUID) * objectCount);
 }
 
 inline PackageBuilder::PackageBuilder()
@@ -258,9 +264,19 @@ inline uint32_t PackageBuilder::WriteObject(ISerializable* aObject, void* aDefau
     return Raw::PackageBuilder::WriteObjectWithDefault(this, aObject, aDefault);
 }
 
+inline void PackageBuilder::OverrideObject(uint32_t aIndex, ISerializable* aObject)
+{
+    Raw::PackageBuilder::OverrideObject(this, aIndex, aObject, aObject->GetType()->GetDefaultObject());
+}
+
 inline void PackageBuilder::OverrideObject(uint32_t aIndex, ISerializable* aObject, void* aDefault)
 {
     Raw::PackageBuilder::OverrideObject(this, aIndex, aObject, aDefault);
+}
+
+inline void PackageBuilder::RemoveObject(uint32_t aIndex, bool a2)
+{
+    Raw::PackageBuilder::RemoveObject(this, aIndex, a2);
 }
 
 inline Handle<ISerializable> PackageBuilder::ReadRootObject(uint32_t aIndex)

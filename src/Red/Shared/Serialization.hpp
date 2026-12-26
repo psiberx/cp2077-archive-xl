@@ -1484,7 +1484,6 @@ inline bool BinarySaver::WriteExports(IFile* aStream, const SavingContext& aCont
 {
     SavingMapper savingMapper(&aMapper, &aBuilder);
     aStream->mapper = &savingMapper;
-    aStream->flags |= IFile::MapperFlag;
 
     auto& exports = aBuilder.tables->exports;
 
@@ -1682,7 +1681,7 @@ inline bool BinarySaver::IsKnownSavingMapper(const IMapper* aMapper)
 }
 
 template<class T>
-inline bool ResourceSerializer::WriteToBuffer(const Handle<T>& aObject, DynArray<uint8_t>& aOutput)
+bool ResourceSerializer::WriteToBuffer(const Handle<T>& aObject, DynArray<uint8_t>& aOutput)
 {
     if (!aObject)
     {
@@ -1700,7 +1699,7 @@ inline bool ResourceSerializer::WriteToBuffer(const Handle<T>& aObject, DynArray
 }
 
 template<class T>
-inline bool ResourceSerializer::WriteToFile(const Handle<T>& aObject, const std::filesystem::path& aPath)
+bool ResourceSerializer::WriteToFile(const Handle<T>& aObject, const std::filesystem::path& aPath)
 {
     DynArray<uint8_t> output;
 
@@ -1710,13 +1709,25 @@ inline bool ResourceSerializer::WriteToFile(const Handle<T>& aObject, const std:
     }
 
     std::ofstream out(aPath, std::ios::binary);
+
+    if (!out)
+    {
+        return false;
+    }
+
     out.write(reinterpret_cast<const char*>(output.Data()), output.Size());
+    out.flush();
+
+    if (!out.good())
+    {
+        return false;
+    }
 
     return true;
 }
 
 template<class T>
-inline bool ResourceSerializer::ReadFromBuffer(Handle<T>& aObject, void* aBuffer, uint32_t aSize)
+bool ResourceSerializer::ReadFromBuffer(Handle<T>& aObject, void* aBuffer, uint32_t aSize)
 {
     LoadingContext context;
     LoadingResult result;
@@ -1732,7 +1743,7 @@ inline bool ResourceSerializer::ReadFromBuffer(Handle<T>& aObject, void* aBuffer
 }
 
 template<class T>
-inline bool ResourceSerializer::ReadFromFile(Handle<T>& aObject, const std::filesystem::path& aPath)
+bool ResourceSerializer::ReadFromFile(Handle<T>& aObject, const std::filesystem::path& aPath)
 {
     std::ifstream in(aPath, std::ios::binary);
 
@@ -1753,7 +1764,7 @@ inline bool ResourceSerializer::ReadFromFile(Handle<T>& aObject, const std::file
 }
 
 template<class T>
-inline void ObjectSerializer::WriteToFile(const Handle<T>& aObject, const std::filesystem::path& aPath)
+void ObjectSerializer::WriteToFile(const Handle<T>& aObject, const std::filesystem::path& aPath)
 {
     constexpr uint32_t MagicSizeLimit = 1337;
 
@@ -1774,7 +1785,7 @@ inline void ObjectSerializer::WriteToFile(const Handle<T>& aObject, const std::f
 }
 
 template<class T>
-inline void ObjectSerializer::ReadFromFile(Handle<T>& aObject, const std::filesystem::path& aPath)
+void ObjectSerializer::ReadFromFile(Handle<T>& aObject, const std::filesystem::path& aPath)
 {
     auto allocator = RawBuffer::AllocatorType::Get();
     DataBuffer buffer;

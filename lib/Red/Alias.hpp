@@ -3,7 +3,9 @@
 namespace Red
 {
 using namespace RED4ext;
-using namespace RED4ext::rtti;
+
+using IType = rtti::IType;
+using ERTTIType = rtti::ERTTIType;
 
 template<typename T = CResource>
 using ResourceTokenPtr = SharedPtr<ResourceToken<T>>; // TODO: Move to SDK

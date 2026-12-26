@@ -1152,7 +1152,7 @@ void App::ResourcePatchExtension::PatchPackageResults(const Red::Handle<Red::Ent
 
             if (patchInstance->Modifies(EntityTemplateEntityProp))
             {
-                MergeEntity(aResultObjects, patchObjectLoader.results, templateHeader.rootIndex, patchHeader.rootIndex);
+                MergeEntity(aResultObjects, patchObjectLoader.results, templateHeader.entityIndex, patchHeader.entityIndex);
             }
         }
     }

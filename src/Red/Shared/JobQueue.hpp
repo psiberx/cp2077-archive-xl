@@ -45,7 +45,7 @@ inline JobCompletionDeferral::~JobCompletionDeferral()
 
 namespace Red
 {
-inline void WaitForJob(JobHandle& aJob)
+inline void WaitForJob(const JobHandle& aJob)
 {
     Raw::JobDispatcher::Wait(Raw::JobDispatcher::Instance::Ref(), aJob.internal, true, 0xFFFFFFFF, true);
 }
