@@ -16,7 +16,7 @@ std::string_view App::ResourceLinkExtension::GetName()
 
 bool App::ResourceLinkExtension::Load()
 {
-    HookBefore<Raw::ResourceLoader::LoadAsync>(&OnLoaderResourceRequest).OrThrow();
+    Hook<Raw::ResourceLoader::SchedulingLoadingJobs>(&OnLoaderResourceRequest).OrThrow();
     Hook<Raw::ResourceDepot::RequestResource>(&OnDepotResourceRequest).OrThrow();
     Hook<Raw::ResourceDepot::CheckResource>(&OnDepotResourceCheck).OrThrow();
 
@@ -207,15 +207,19 @@ void App::ResourceLinkExtension::Configure()
 }
 
 void App::ResourceLinkExtension::OnLoaderResourceRequest(Red::ResourceLoader* aLoader,
-                                                         Red::SharedPtr<Red::ResourceToken<>>& aToken,
-                                                         Red::ResourceRequest& aRequest)
+                                                         Red::SharedPtr<Red::ResourceToken<>>& aOut,
+                                                         Red::ResourcePath aPath, Red::ResourceRequest& aRequest)
 {
-    std::shared_lock _(s_linksLock);
-    const auto& link = s_links.find(aRequest.path);
-    if (link != s_links.end())
     {
-        aRequest.path = link->second;
+        std::shared_lock _(s_linksLock);
+        const auto& link = s_links.find(aRequest.path);
+        if (link != s_links.end())
+        {
+            aPath = aRequest.path = link->second;
+        }
     }
+
+    return Raw::ResourceLoader::SchedulingLoadingJobs(aLoader, aOut, aPath, aRequest);
 }
 
 void* App::ResourceLinkExtension::OnDepotResourceRequest(Red::ResourceDepot* aDepot, Red::IAsyncSourcePtr& aOut,

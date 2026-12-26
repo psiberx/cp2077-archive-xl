@@ -18,8 +18,8 @@ public:
     static void RegisterLink(Red::ResourcePath aPath, Red::ResourcePath aLink);
 
 private:
-    static void OnLoaderResourceRequest(Red::ResourceLoader* aLoader, Red::SharedPtr<Red::ResourceToken<>>& aToken,
-                                        Red::ResourceRequest& aRequest);
+    static void OnLoaderResourceRequest(Red::ResourceLoader* aLoader, Red::SharedPtr<Red::ResourceToken<>>& aOut,
+                                        Red::ResourcePath aPath, Red::ResourceRequest& aRequest);
     static void* OnDepotResourceRequest(Red::ResourceDepot* aDepot, Red::IAsyncSourcePtr& aOut, Red::ResourcePath aPath,
                                         Red::RawDiskPosition& aArchive);
     static bool OnDepotResourceCheck(Red::ResourceDepot* aDepot, Red::ResourcePath aPath);

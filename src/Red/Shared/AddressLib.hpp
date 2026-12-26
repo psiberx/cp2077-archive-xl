@@ -288,6 +288,7 @@ constexpr uint32_t ResourceDepot_InitializeArchives = 2892763485; // symbol: res
 constexpr uint32_t ResourceDepot_LoadArchives = 3573367139;
 constexpr uint32_t ResourceDepot_RequestResource = 2450934495; // symbol: res::ResourceGameDepot::CreateResourceAsyncSource
 constexpr uint32_t ResourceLoader_RequestResource = 2365013187; // symbol: res::ResourceLoader::IssueLoadingRequest
+constexpr uint32_t ResourceLoader_SchedulingLoadingJobs = 3673375857; // symbol: res::ResourceLoader::TrySchedulingLoadingJobs
 constexpr uint32_t ResourcePath_Create = 3998356057; // symbol: res::ResourcePath::Build
 constexpr uint32_t ResourceReference_EnsureLoaded = 2017464375; // symbol: res::ResourceReference::EnsureLoaded
 constexpr uint32_t RuntimeEntityRegistry_RegisterEntity = 2840271332; // symbol: world::RuntimeEntityRegistry::RegisterEntity

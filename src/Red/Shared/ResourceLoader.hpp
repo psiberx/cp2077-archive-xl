@@ -7,4 +7,11 @@ constexpr auto LoadAsync = Core::RawFunc<
     /* type = */ void (*)(Red::ResourceLoader* aLoader,
                           Red::SharedPtr<Red::ResourceToken<>>& aToken,
                           Red::ResourceRequest& aRequest)>();
+
+constexpr auto SchedulingLoadingJobs = Core::RawFunc<
+    /* addr = */ Red::AddressLib::ResourceLoader_SchedulingLoadingJobs,
+    /* type = */ void (*)(Red::ResourceLoader* aLoader,
+                          Red::SharedPtr<Red::ResourceToken<>>& aToken,
+                          Red::ResourcePath aPath,
+                          Red::ResourceRequest& aRequest)>();
 }
