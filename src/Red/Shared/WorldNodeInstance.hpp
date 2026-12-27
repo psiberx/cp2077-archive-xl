@@ -25,6 +25,7 @@ struct WorldNodeInstanceNodeState
     uint16_t b07 : 1;            // 07
     uint16_t b09 : 1;            // 08
     uint16_t isVisible : 1;      // 09
+    uint16_t isDestructing : 1;  // 0A
 };
 }
 
@@ -45,6 +46,11 @@ inline bool IsAttached(Red::worldINodeInstance* aNodeInstance)
 inline bool IsVisible(Red::worldINodeInstance* aNodeInstance)
 {
     return State::Ref(aNodeInstance).isVisible;
+}
+
+inline bool IsDestructing(Red::worldINodeInstance* aNodeInstance)
+{
+    return State::Ref(aNodeInstance).isDestructing;
 }
 
 constexpr auto Initialize = Core::RawFunc<

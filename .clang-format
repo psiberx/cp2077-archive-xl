@@ -8,13 +8,14 @@ AlwaysBreakTemplateDeclarations: Yes
 BreakConstructorInitializers: BeforeComma
 BreakInheritanceList: BeforeComma
 KeepEmptyLinesAtTheStartOfBlocks: false
-NamespaceIndentation: Inner
+NamespaceIndentation: None
+FixNamespaceComments: false
 PointerAlignment: Left
 SpaceAfterTemplateKeyword: false
 IndentCaseLabels: false
 BreakBeforeBraces: Custom
-FixNamespaceComments: false
 AlignEscapedNewlines: DontAlign
+InsertBraces: true
 BraceWrapping:
     AfterCaseLabel: true
     AfterClass: true
