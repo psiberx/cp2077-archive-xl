@@ -33,6 +33,12 @@ struct OnScreensRepositoryAsyncContext
     void* repository;
     DynArray<ResourceTokenPtr<JsonResource>> tokens;
 };
+
+struct SubtitleRepositoryAsyncContext
+{
+    void* repository;
+    DynArray<ResourceTokenPtr<JsonResource>> tokens;
+};
 }
 
 namespace Raw::Localization
@@ -57,6 +63,10 @@ constexpr auto LoadSubtitles = Core::RawFunc<
     /* addr = */ Red::AddressLib::Localization_LoadSubtitles,
     /* type = */ uint64_t (*)(Red::Handle<Red::localizationPersistenceSubtitleMap>& aOut,
                               Red::ResourcePath aPath)>();
+
+constexpr auto LoadSubtitlesJob = Core::RawFunc<
+    /* addr = */ Red::AddressLib::Localization_LoadSubtitlesJob,
+    /* type = */ void (*)(Red::SubtitleRepositoryAsyncContext* aContext, const Red::JobGroup& aJobGroup)>();
 
 constexpr auto LoadVoiceOvers = Core::RawFunc<
     /* addr = */ Red::AddressLib::Localization_LoadVoiceOvers,

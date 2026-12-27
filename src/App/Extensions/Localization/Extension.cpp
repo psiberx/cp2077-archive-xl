@@ -15,6 +15,7 @@ bool App::LocalizationExtension::Load()
     HookAfter<Raw::Localization::LoadTexts>(&LocalizationExtension::OnLoadTexts).OrThrow();
     Hook<Raw::Localization::LoadTextsJob>(&LocalizationExtension::OnLoadTextsJob).OrThrow();
     HookAfter<Raw::Localization::LoadSubtitles>(&LocalizationExtension::OnLoadSubtitles).OrThrow();
+    Hook<Raw::Localization::LoadSubtitlesJob>(&LocalizationExtension::OnLoadSubtitlesJob).OrThrow();
     HookBefore<Raw::Localization::LoadVoiceOvers>(&LocalizationExtension::OnLoadVoiceOvers).OrThrow();
     HookAfter<Raw::Localization::LoadLipsyncs>(&LocalizationExtension::OnLoadLipsyncs).OrThrow();
 
@@ -26,6 +27,7 @@ bool App::LocalizationExtension::Unload()
     Unhook<Raw::Localization::LoadTexts>();
     Unhook<Raw::Localization::LoadTextsJob>();
     Unhook<Raw::Localization::LoadSubtitles>();
+    Unhook<Raw::Localization::LoadSubtitlesJob>();
     Unhook<Raw::Localization::LoadVoiceOvers>();
     Unhook<Raw::Localization::LoadLipsyncs>();
 
@@ -99,7 +101,7 @@ void App::LocalizationExtension::OnLoadTexts(Red::Handle<TextResource>& aOnScree
     auto mergedAny = false;
     auto successAll = true;
 
-    auto patches = GetPatches(language);
+    auto patches = GetTextPatches(language);
 
     if (!patches.empty())
     {
@@ -156,7 +158,7 @@ void App::LocalizationExtension::OnLoadTextsJob(Red::OnScreensRepositoryAsyncCon
 
     LogInfo("[{}] Initializing texts for \"{}\" language...", ExtensionName, language.ToString());
 
-    auto patches = GetPatches(language);
+    auto patches = GetTextPatches(language);
 
     if (patches.empty())
     {
@@ -343,67 +345,133 @@ void App::LocalizationExtension::OnLoadSubtitles(Red::Handle<SubtitleResource>& 
     auto mergedAny = false;
     auto successAll = true;
 
-    if (!m_configs.empty())
+    auto patches = GetSubtitlePatches(language);
+
+    if (!patches.empty())
     {
         auto& entryList = aSubtitles->entries;
 
-        for (const auto& unit : m_configs)
+        for (const auto& patch : patches)
         {
-            if (unit.subtitles.empty())
-                continue;
-
-            auto paths = unit.subtitles.find(language);
-            auto fallback = false;
-
-            if (paths != unit.subtitles.end())
-            {
-                // LogDebug("[{}] Processing \"{}\"...", ExtensionName, unit.name);
-            }
-            else
-            {
-                fallback = true;
-                paths = unit.subtitles.find(unit.fallback);
-
-                if (paths == unit.subtitles.end())
-                    continue;
-
-                // LogDebug(R"([{}] Processing "{}" using fallback language "{}"...)",
-                //          ExtensionName, unit.name, unit.fallback.ToString());
-            }
-
-            for (const auto& path : paths->second)
-            {
-                successAll &= MergeSubtitleResource(path, entryList);
-            }
-
-            mergedAny = true;
+            successAll &= MergeSubtitlePatch(patch, entryList);
         }
+
+        mergedAny = true;
     }
 
     if (!mergedAny)
+    {
         LogInfo("[{}] No subtitles to merge.", ExtensionName);
+    }
     else if (successAll)
+    {
         LogInfo("[{}] All subtitles merged.", ExtensionName);
+    }
     else
+    {
         LogWarning("[{}] Subtitles merged with issues.", ExtensionName);
+    }
 }
 
-bool App::LocalizationExtension::MergeSubtitleResource(const std::string& aPath, App::SubtitleEntryList& aFinalList)
+void App::LocalizationExtension::OnLoadSubtitlesJob(Red::SubtitleRepositoryAsyncContext* aContext,
+                                                    const Red::JobGroup& aJobGroup)
+{
+    Red::CName language;
+    Red::Handle<SubtitleResource> subtitles;
+
+    for (const auto& token : aContext->tokens)
+    {
+        if ((language = Red::ResolveLanguageFromResource(token->path)))
+        {
+            if (token->IsFinished())
+            {
+                subtitles = Red::Cast<Red::localizationPersistenceSubtitleMap>(token->resource->root);
+            }
+            break;
+        }
+    }
+
+    if (!language || !subtitles)
+    {
+        Raw::Localization::LoadSubtitlesJob(aContext, aJobGroup);
+        return;
+    }
+
+    LogInfo("[{}] Initializing subtitles for \"{}\" language...", ExtensionName, language.ToString());
+
+    auto patches = GetSubtitlePatches(language);
+
+    if (patches.empty())
+    {
+        LogInfo("[{}] No subtitles to merge.", ExtensionName);
+        Raw::Localization::LoadSubtitlesJob(aContext, aJobGroup);
+        return;
+    }
+
+    Red::JobQueue jobQueue{aJobGroup};
+
+    auto loader = Red::ResourceLoader::Get();
+    for (auto& patch : patches)
+    {
+        patch.token = loader->LoadAsync<Red::JsonResource>(patch.path.data());
+        jobQueue.Wait(patch.token->job);
+    }
+
+    jobQueue.Dispatch([patches = std::move(patches), subtitles]() {
+        auto successAll = true;
+
+        auto& entryList = subtitles->entries;
+
+        for (const auto& patch : patches)
+        {
+            successAll &= MergeSubtitlePatch(patch, entryList);
+        }
+
+        if (successAll)
+        {
+            LogInfo("[{}] All subtitles merged.", ExtensionName);
+        }
+        else
+        {
+            LogWarning("[{}] Subtitles merged with issues.", ExtensionName);
+        }
+    });
+
+    jobQueue.Dispatch([aContext](const Red::JobGroup& aJobGroup) {
+        Raw::Localization::LoadSubtitlesJob(aContext, aJobGroup);
+    });
+}
+
+bool App::LocalizationExtension::MergeSubtitlePatch(const LanguagePatch& aPatch,
+                                                    App::SubtitleEntryList& aFinalList)
 {
     Red::Handle<SubtitleResource> resource;
-    Raw::Localization::LoadSubtitles(resource, aPath.c_str());
 
-    if (!resource.instance)
+    if (aPatch.token)
     {
-        LogError("[{}] Resource \"{}\" failed to load.", ExtensionName, aPath);
+        if (aPatch.token->IsLoaded())
+        {
+            resource = Red::Cast<Red::localizationPersistenceSubtitleMap>(aPatch.token->resource->root);
+        }
+    }
+    else
+    {
+        Raw::Localization::LoadSubtitles(resource, aPatch.path.data());
+    }
+
+    if (!resource)
+    {
+        LogError("[{}] Resource \"{}\" failed to load.", ExtensionName, aPatch.path);
         return false;
     }
 
-    LogInfo("[{}] Merging entries from \"{}\"...", ExtensionName, aPath);
+    LogInfo("[{}] Merging entries from \"{}\"...", ExtensionName, aPatch.path);
 
-    for (const auto& newEntry : resource->entries)
+    auto& newEntries = resource->entries;
+
+    for (uint32_t i = 0; i < newEntries.Size(); ++i)
     {
-        aFinalList.PushBack(newEntry);
+        aFinalList.PushBack(newEntries[i]);
     }
 
     return true;
@@ -607,7 +675,7 @@ bool App::LocalizationExtension::MergeLipsyncResource(const Red::Handle<Red::ani
     return true;
 }
 
-Core::Vector<App::LocalizationExtension::LanguagePatch> App::LocalizationExtension::GetPatches(Red::CName aLanguage)
+Core::Vector<App::LocalizationExtension::LanguagePatch> App::LocalizationExtension::GetTextPatches(Red::CName aLanguage)
 {
     Core::Vector<LanguagePatch> patches;
 
@@ -646,6 +714,41 @@ Core::Vector<App::LocalizationExtension::LanguagePatch> App::LocalizationExtensi
             {
                 patches.push_back({aLanguage, fallback, path});
             }
+        }
+    }
+
+    return patches;
+}
+
+Core::Vector<App::LocalizationExtension::LanguagePatch> App::LocalizationExtension::GetSubtitlePatches(
+    Red::CName aLanguage)
+{
+    Core::Vector<LanguagePatch> patches;
+
+    for (const auto& unit : m_configs)
+    {
+        if (unit.subtitles.empty())
+        {
+            continue;
+        }
+
+        auto fallback = false;
+        auto paths = unit.subtitles.find(aLanguage);
+
+        if (paths == unit.subtitles.end())
+        {
+            fallback = true;
+            paths = unit.subtitles.find(unit.fallback);
+
+            if (paths == unit.subtitles.end())
+            {
+                continue;
+            }
+        }
+
+        for (const auto& path : paths->second)
+        {
+            patches.push_back({aLanguage, fallback, path});
         }
     }
 

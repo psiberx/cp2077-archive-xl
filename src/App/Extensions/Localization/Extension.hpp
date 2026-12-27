@@ -36,6 +36,7 @@ private:
     void OnLoadTexts(Red::Handle<TextResource>& aOnScreens, Red::ResourcePath aPath);
     void OnLoadTextsJob(Red::OnScreensRepositoryAsyncContext* aContext, const Red::JobGroup& aJobGroup);
     void OnLoadSubtitles(Red::Handle<SubtitleResource>& aSubtitles, Red::ResourcePath aPath);
+    void OnLoadSubtitlesJob(Red::SubtitleRepositoryAsyncContext* aContext, const Red::JobGroup& aJobGroup);
     void OnLoadVoiceOvers(void* aContext, uint64_t a2);
     void OnLoadLipsyncs(void* aContext, uint8_t a2);
 
@@ -46,11 +47,12 @@ private:
                                bool aFallback, bool aExtraEntry = false);
     static TextEntry* FindSameTextEntry(TextEntry& aEntry, TextEntryList& aList, uint32_t aCount);
     static bool IsCommentEntry(TextEntry& aEntry);
-    static bool MergeSubtitleResource(const std::string& aPath, SubtitleEntryList& aFinalList);
+    static bool MergeSubtitlePatch(const LanguagePatch& aPatch, SubtitleEntryList& aFinalList);
     static bool MergeLipsyncResource(const Red::Handle<Red::animLipsyncMapping>& aSource,
                                      Red::Handle<Red::animLipsyncMapping>& aTarget);
 
-    Core::Vector<LanguagePatch> GetPatches(Red::CName aLanguage);
+    Core::Vector<LanguagePatch> GetTextPatches(Red::CName aLanguage);
+    Core::Vector<LanguagePatch> GetSubtitlePatches(Red::CName aLanguage);
 
     static inline Red::ResourceToken<Red::animLipsyncMapping>* s_currentLipMap;
     static inline Core::Map<Red::ResourcePath, std::string> s_paths;
