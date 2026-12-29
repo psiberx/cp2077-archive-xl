@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 4.0.0)
 
 project(
   ArchiveXL
-  VERSION 1.29.5
+  VERSION 1.29.6
   LANGUAGES CXX ASM_MASM
 )
 

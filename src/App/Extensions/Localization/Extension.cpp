@@ -163,6 +163,8 @@ void App::LocalizationExtension::OnLoadTextsJob(Red::OnScreensRepositoryAsyncCon
     if (patches.empty())
     {
         LogInfo("[{}] No translations to merge.", ExtensionName);
+
+        Raw::Localization::LoadTextsJob(aContext, aJobGroup);
         return;
     }
 
@@ -404,6 +406,7 @@ void App::LocalizationExtension::OnLoadSubtitlesJob(Red::SubtitleRepositoryAsync
     if (patches.empty())
     {
         LogInfo("[{}] No subtitles to merge.", ExtensionName);
+
         Raw::Localization::LoadSubtitlesJob(aContext, aJobGroup);
         return;
     }
